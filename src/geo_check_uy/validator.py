@@ -1,17 +1,27 @@
-"""Reglas de validación de registros geográficos (GEO001–GEO005 en Fase 2).
+"""Reglas de validación de registros geográficos (catálogo GEO001–GEO012).
 
-Los registros llegan ya normalizados por el lector de JSON (dicts). Las
-reglas GEO006–GEO012 (invertidas, duplicados, departamentos, formato de
-código postal, campos desconocidos) se suman en la Fase 3.
+Cada registro crudo se normaliza primero (aliases → campos canónicos, ver
+``normalize``) y después se le aplican las reglas por registro y las
+reglas entre registros (duplicados). Las incidencias se devuelven ordenadas
+por registro y código, de forma determinista.
 """
 
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from .models import Issue, Severity, ValidationReport
+from .normalize import (
+    canonical_department,
+    coordinates_key,
+    id_key,
+    name_department_key,
+    normalize_record,
+    suggest_department,
+)
 
 REQUIRED_FIELDS = ("id", "nombre", "departamento", "lat", "lon")
 REQUIRED_TEXT_FIELDS = ("nombre", "departamento")
@@ -23,12 +33,24 @@ GLOBAL_LON_RANGE = (-180.0, 180.0)
 URUGUAY_LAT_RANGE = (-35.20, -29.90)
 URUGUAY_LON_RANGE = (-58.70, -53.00)
 
+_POSTAL_CODE_RE = re.compile(r"[0-9]{5}")
+
 
 def validate_records(records: Sequence[Mapping[str, Any]]) -> ValidationReport:
-    """Aplica todas las reglas vigentes y devuelve el reporte completo."""
+    """Normaliza y valida un dataset completo."""
     issues: list[Issue] = []
-    for record_number, record in enumerate(records, start=1):
-        issues.extend(_validate_record(record_number, record))
+    normalized: list[dict[str, Any]] = []
+
+    for record_number, raw_record in enumerate(records, start=1):
+        result = normalize_record(raw_record)
+        normalized.append(result.data)
+        issues.extend(_validate_record(record_number, result.data))
+        issues.extend(
+            _normalization_issues(record_number, result.data, raw_record, result)
+        )
+
+    issues.extend(_check_duplicates(normalized))
+    issues.sort(key=lambda issue: (issue.record_number, issue.code, issue.field or ""))
     return ValidationReport(total_records=len(records), issues=issues)
 
 
@@ -36,13 +58,19 @@ def _validate_record(record_number: int, record: Mapping[str, Any]) -> list[Issu
     record_id = _extract_record_id(record)
     issues: list[Issue] = []
 
-    def add(field_name: str | None, code: str, message: str, value: Any = None) -> None:
+    def add(
+        field_name: str | None,
+        code: str,
+        message: str,
+        value: Any = None,
+        severity: Severity = Severity.ERROR,
+    ) -> None:
         issues.append(
             Issue(
                 record_number=record_number,
                 field=field_name,
                 code=code,
-                severity=Severity.ERROR,
+                severity=severity,
                 message=message,
                 record_id=record_id,
                 value=value,
@@ -70,20 +98,151 @@ def _validate_record(record_number: int, record: Mapping[str, Any]) -> list[Issu
         if present(field_name):
             _check_text(field_name, record[field_name], add)
 
-    # Coordenadas: tipo, rango global y bbox de Uruguay (GEO002/GEO004/GEO005).
-    if present("lat"):
-        _check_coordinate("lat", record["lat"], GLOBAL_LAT_RANGE, URUGUAY_LAT_RANGE, add)
-    if present("lon"):
-        _check_coordinate("lon", record["lon"], GLOBAL_LON_RANGE, URUGUAY_LON_RANGE, add)
+    # GEO010: departamento inexistente (solo si el tipo ya pasó GEO002/GEO003).
+    if present("departamento"):
+        _check_department(record["departamento"], add)
 
-    # Código postal opcional: en Fase 2 solo se chequea el tipo (GEO011 va en Fase 3).
-    if present("codigo_postal") and not isinstance(record["codigo_postal"], str):
+    # Coordenadas: invertidas (GEO006), tipo, rango global y bbox (GEO002/004/005).
+    inverted = _looks_inverted(record.get("lat"), record.get("lon"))
+    if inverted:
         add(
-            "codigo_postal",
-            "GEO002",
-            "codigo_postal debe ser un string",
-            record["codigo_postal"],
+            None,
+            "GEO006",
+            f"lat/lon parecen estar invertidas (lat={record['lat']}, "
+            f"lon={record['lon']}); probablemente deben intercambiarse",
         )
+    if present("lat"):
+        _check_coordinate(
+            "lat",
+            record["lat"],
+            GLOBAL_LAT_RANGE,
+            URUGUAY_LAT_RANGE,
+            add,
+            suppress_bbox=inverted,
+        )
+    if present("lon"):
+        _check_coordinate(
+            "lon",
+            record["lon"],
+            GLOBAL_LON_RANGE,
+            URUGUAY_LON_RANGE,
+            add,
+            suppress_bbox=inverted,
+        )
+
+    # Código postal opcional: tipo (GEO002) y formato de 5 dígitos (GEO011).
+    if present("codigo_postal"):
+        _check_postal_code(record["codigo_postal"], add)
+
+    return issues
+
+
+def _normalization_issues(
+    record_number: int,
+    normalized: dict[str, Any],
+    raw_record: Mapping[str, Any],
+    result,
+) -> list[Issue]:
+    """GEO012: campos desconocidos y conflictos campo/alias."""
+    record_id = _extract_record_id(normalized)
+    issues: list[Issue] = []
+    for field_name in result.unknown_fields:
+        issues.append(
+            Issue(
+                record_number=record_number,
+                field=field_name,
+                code="GEO012",
+                severity=Severity.WARNING,
+                message=f"campo desconocido: {field_name}",
+                record_id=record_id,
+                value=raw_record.get(field_name),
+            )
+        )
+    for canonical, alias in result.alias_conflicts:
+        issues.append(
+            Issue(
+                record_number=record_number,
+                field=canonical,
+                code="GEO012",
+                severity=Severity.WARNING,
+                message=(
+                    f"campo y alias presentes ({canonical} y {alias}); "
+                    "se usa el campo canónico"
+                ),
+                record_id=record_id,
+            )
+        )
+    return issues
+
+
+def _check_duplicates(records: list[dict[str, Any]]) -> list[Issue]:
+    """GEO007 (id), GEO008 (nombre+departamento) y GEO009 (coordenadas)."""
+    issues: list[Issue] = []
+    seen_ids: dict[str, int] = {}
+    seen_names: dict[tuple[str, str], int] = {}
+    seen_coordinates: dict[tuple[float, float], int] = {}
+
+    for record_number, record in enumerate(records, start=1):
+        record_id = _extract_record_id(record)
+
+        key_id = id_key(record.get("id"))
+        if key_id is not None:
+            if key_id in seen_ids:
+                issues.append(
+                    Issue(
+                        record_number=record_number,
+                        field="id",
+                        code="GEO007",
+                        severity=Severity.ERROR,
+                        message=(
+                            f"id duplicado (primero en el registro {seen_ids[key_id]})"
+                        ),
+                        record_id=record_id,
+                        value=record.get("id"),
+                    )
+                )
+            else:
+                seen_ids[key_id] = record_number
+
+        key_name = name_department_key(record)
+        if key_name is not None:
+            if key_name in seen_names:
+                issues.append(
+                    Issue(
+                        record_number=record_number,
+                        field="nombre",
+                        code="GEO008",
+                        severity=Severity.WARNING,
+                        message=(
+                            "nombre+departamento duplicado "
+                            f"(primero en el registro {seen_names[key_name]})"
+                        ),
+                        record_id=record_id,
+                        value=record.get("nombre"),
+                    )
+                )
+            else:
+                seen_names[key_name] = record_number
+
+        key_coordinates = coordinates_key(record)
+        if key_coordinates is not None:
+            if key_coordinates in seen_coordinates:
+                lat, lon = key_coordinates
+                issues.append(
+                    Issue(
+                        record_number=record_number,
+                        field=None,
+                        code="GEO009",
+                        severity=Severity.WARNING,
+                        message=(
+                            f"coordenadas duplicadas ({lat:g}, {lon:g}) "
+                            f"(primero en el registro {seen_coordinates[key_coordinates]})"
+                        ),
+                        record_id=record_id,
+                    )
+                )
+            else:
+                seen_coordinates[key_coordinates] = record_number
 
     return issues
 
@@ -111,7 +270,43 @@ def _check_text(field_name: str, value: Any, add) -> None:
         add(field_name, "GEO003", f"{field_name} está vacío o solo tiene espacios", value)
 
 
-def _check_coordinate(field_name, value, global_range, bbox_range, add) -> None:
+def _check_department(value: Any, add) -> None:
+    if not isinstance(value, str) or not value.strip():
+        return  # GEO002/GEO003 ya lo cubren.
+    if canonical_department(value) is None:
+        message = f"departamento inexistente: {value!r}"
+        suggestion = suggest_department(value)
+        if suggestion is not None:
+            message += f"; ¿quisiste decir {suggestion}?"
+        add("departamento", "GEO010", message, value)
+
+
+def _check_postal_code(value: Any, add) -> None:
+    if not isinstance(value, str):
+        add("codigo_postal", "GEO002", "codigo_postal debe ser un string", value)
+    elif _POSTAL_CODE_RE.fullmatch(value) is None:
+        add(
+            "codigo_postal",
+            "GEO011",
+            "codigo_postal debe tener exactamente 5 dígitos",
+            value,
+            severity=Severity.WARNING,
+        )
+
+
+def _looks_inverted(lat: Any, lon: Any) -> bool:
+    """True si (lat, lon) encaja en los rangos uruguayos intercambiados."""
+    for value in (lat, lon):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return False
+        if isinstance(value, float) and not math.isfinite(value):
+            return False
+    lat_in_lon_range = URUGUAY_LON_RANGE[0] <= lat <= URUGUAY_LON_RANGE[1]
+    lon_in_lat_range = URUGUAY_LAT_RANGE[0] <= lon <= URUGUAY_LAT_RANGE[1]
+    return lat_in_lon_range and lon_in_lat_range
+
+
+def _check_coordinate(field_name, value, global_range, bbox_range, add, *, suppress_bbox=False) -> None:
     # bool es subclase de int en Python: True/False no son coordenadas válidas.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         add(field_name, "GEO002", f"{field_name} debe ser un número JSON", value)
@@ -128,6 +323,8 @@ def _check_coordinate(field_name, value, global_range, bbox_range, add) -> None:
             value,
         )
         return
+    if suppress_bbox:
+        return  # GEO006 (lat/lon invertidas) ya reportó el problema.
     bbox_lo, bbox_hi = bbox_range
     if not bbox_lo <= value <= bbox_hi:
         add(

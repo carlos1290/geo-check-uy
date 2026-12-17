@@ -8,9 +8,9 @@ from geo_check_uy.models import Severity
 from geo_check_uy.validator import validate_records
 
 
-def _valid(**overrides):
+def _valid(record_id="MV-001", **overrides):
     record = {
-        "id": "MV-001",
+        "id": record_id,
         "nombre": "Pocitos",
         "departamento": "Montevideo",
         "localidad": "Montevideo",
@@ -152,7 +152,17 @@ def test_geo005_apenas_fuera_del_bbox():
 
 
 def test_issue_lleva_registro_id_severidad_y_valor():
-    report = validate_records([_valid(), _valid(id="CA-002", lat="-34.7")])
+    report = validate_records(
+        [
+            _valid(),
+            _valid(
+                id="CA-002",
+                nombre="Ciudad de la Costa",
+                departamento="Canelones",
+                lat="-34.7",
+            ),
+        ]
+    )
     (issue,) = report.issues
     assert issue.record_number == 2
     assert issue.record_id == "CA-002"
@@ -163,3 +173,151 @@ def test_issue_lleva_registro_id_severidad_y_valor():
     assert report.error_count == 1
     assert report.clean_records == 1
     assert report.exit_code() == 1
+
+
+# --- GEO006: lat/lon invertidas -------------------------------------------------
+
+
+def test_geo006_coordenadas_invertidas():
+    # lat tiene pinta de lon uruguaya y viceversa: un solo GEO006, sin GEO005.
+    assert _codes(_valid(lat=-56.1623, lon=-34.9067)) == [(None, "GEO006")]
+
+
+def test_geo006_no_aplica_a_coordenada_simplemente_fuera():
+    assert _codes(_valid(lon=-60.5)) == [("lon", "GEO005")]
+
+
+# --- Aliases (normalización) -----------------------------------------------------
+
+
+def test_aliases_completos_validan_sin_incidencias():
+    record = {
+        "id": "SA-001",
+        "nombre": "Salto",
+        "dept": "Salto",
+        "latitud": -31.3833,
+        "lng": -57.9667,
+        "cp": "50000",
+    }
+    assert validate_records([record]).issues == []
+
+
+def test_alias_con_tipo_malo_reporta_el_campo_canonico():
+    record = _valid()
+    del record["lat"]
+    record["latitud"] = "-34.9067"
+    assert [(i.field, i.code) for i in _issues(record)] == [("lat", "GEO002")]
+
+
+def test_conflicto_canonico_alias_es_warning_y_gana_el_canonico():
+    (issue,) = _issues(_valid(latitud=-99.0))
+    assert issue.code == "GEO012"
+    assert issue.field == "lat"
+    assert issue.severity is Severity.WARNING
+
+
+# --- GEO010: departamentos ---------------------------------------------------------
+
+
+def test_geo010_departamento_inexistente():
+    assert _codes(_valid(departamento="Atlántida")) == [("departamento", "GEO010")]
+
+
+def test_geo010_sugiere_el_mas_cercano():
+    (issue,) = _issues(_valid(departamento="Montevideoo"))
+    assert issue.code == "GEO010"
+    assert "Montevideo" in issue.message
+
+
+def test_geo010_acepta_minusculas_y_sin_tildes():
+    assert _issues(_valid(departamento="paysandu")) == []
+    assert _issues(_valid(departamento="  RIO NEGRO ")) == []
+
+
+# --- GEO011: formato de código postal ------------------------------------------------
+
+
+@pytest.mark.parametrize("cp", ["ABC", "123", "123456", "1130a", ""])
+def test_geo011_codigo_postal_mal_formateado(cp):
+    (issue,) = _issues(_valid(codigo_postal=cp))
+    assert issue.code == "GEO011"
+    assert issue.field == "codigo_postal"
+    assert issue.severity is Severity.WARNING
+
+
+# --- GEO012: campos desconocidos -------------------------------------------------------
+
+
+def test_geo012_campo_desconocido():
+    (issue,) = _issues(_valid(deparamento="Montevideo"))
+    assert issue.code == "GEO012"
+    assert issue.field == "deparamento"
+    assert issue.severity is Severity.WARNING
+    assert issue.value == "Montevideo"
+
+
+# --- Duplicados entre registros (GEO007/008/009) ---------------------------------------
+
+
+def _segundo(**overrides):
+    """Segundo registro válido y distinto, salvo lo que pida el test."""
+    record = _valid(
+        "OTRO-1",
+        nombre="Salto",
+        departamento="Salto",
+        lat=-31.3833,
+        lon=-57.9667,
+    )
+    record.update(overrides)
+    return record
+
+
+def test_geo007_id_duplicado():
+    report = validate_records([_valid("A"), _segundo(id="A")])
+    assert [(i.record_number, i.code) for i in report.issues] == [(2, "GEO007")]
+    assert report.issues[0].severity is Severity.ERROR
+
+
+def test_geo007_id_entero_y_string_duplican():
+    report = validate_records([_valid(id=7), _segundo(id="7")])
+    assert [i.code for i in report.issues] == ["GEO007"]
+
+
+def test_geo008_nombre_departamento_duplicado_normalizado():
+    report = validate_records(
+        [_valid("A"), _segundo(nombre="  PÓCITOS ", departamento="montevideo")]
+    )
+    (issue,) = report.issues
+    assert issue.code == "GEO008"
+    assert issue.severity is Severity.WARNING
+    assert issue.record_number == 2
+
+
+def test_geo008_mismo_nombre_en_otro_departamento_no_duplica():
+    report = validate_records([_valid("A"), _segundo(nombre="Pocitos")])
+    assert report.issues == []
+
+
+def test_geo009_coordenadas_exactas_duplicadas():
+    report = validate_records([_valid("A"), _segundo(lat=-34.9067, lon=-56.1623)])
+    (issue,) = report.issues
+    assert issue.code == "GEO009"
+    assert issue.severity is Severity.WARNING
+
+
+def test_geo009_coordenadas_cercanas_no_duplican():
+    report = validate_records([_valid("A"), _segundo(lat=-34.9068)])
+    assert report.issues == []
+
+
+def test_geo009_no_aplica_si_las_coordenadas_no_son_numeros():
+    report = validate_records([_valid("A", lat="x"), _segundo(lat="x")])
+    assert [i.code for i in report.issues] == ["GEO002", "GEO002"]
+
+
+def test_strict_warnings_corta_con_warning_solo():
+    report = validate_records([_valid("A"), _segundo(lat=-34.9067, lon=-56.1623)])
+    assert report.warning_count == 1
+    assert report.error_count == 0
+    assert report.exit_code() == 0
+    assert report.exit_code(strict_warnings=True) == 1

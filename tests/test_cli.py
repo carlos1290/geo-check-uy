@@ -29,7 +29,13 @@ def _write(tmp_path, content, name="datos.json"):
 
 
 def test_validate_ok(tmp_path, capsys):
-    path = _write(tmp_path, json.dumps([_valid("1"), _valid("2")]))
+    path = _write(
+        tmp_path,
+        json.dumps(
+            [_valid("1"), _valid("2", nombre="Salto", departamento="Salto",
+                                   lat=-31.3833, lon=-57.9667)]
+        ),
+    )
     assert main(["validate", str(path)]) == 0
     out = capsys.readouterr().out
     assert "Registros leídos: 2" in out
@@ -99,13 +105,29 @@ def test_ejemplo_valido_sin_incidencias(capsys):
     assert "OK: sin incidencias" in capsys.readouterr().out
 
 
-def test_ejemplo_con_errores_parcial_fase2(capsys):
-    # Fase 2 cubre GEO001-GEO005; GEO006-GEO012 llegan en la Fase 3.
+def test_ejemplo_con_errores_matriz_completa_fase3(capsys):
+    # Matriz completa de docs/fase-0.md: 7 errores y 4 advertencias.
     assert main(["validate", str(REPO_ROOT / "examples" / "uy-con-errores.json")]) == 1
     out = capsys.readouterr().out
-    assert out.count("[GEO001]") == 1  # registro 3: falta nombre
-    assert out.count("[GEO002]") == 1  # registro 3: lat como string
-    assert out.count("[GEO003]") == 1  # registro 6: nombre vacío
-    assert out.count("[GEO005]") == 3  # reg. 4 (lat y lon) y reg. 5 (lon)
-    assert "6 errores" in out
-    assert "2 sin incidencias" in out
+    for code in ("GEO001", "GEO002", "GEO003", "GEO006", "GEO007",
+                 "GEO008", "GEO009", "GEO010", "GEO011", "GEO012"):
+        assert out.count(f"[{code}]") == 1, code
+    assert out.count("[GEO005]") == 1  # solo el registro 5; el 4 ahora es GEO006
+    assert "7 errores" in out
+    assert "4 advertencias" in out
+    assert "1 sin incidencias" in out
+    assert "5 con errores" in out
+
+
+def test_validate_strict_warnings_con_solo_advertencias(tmp_path):
+    path = _write(
+        tmp_path,
+        json.dumps(
+            [
+                _valid("1"),
+                _valid("2", nombre="Otro nombre"),  # GEO009: mismas coordenadas
+            ]
+        ),
+    )
+    assert main(["validate", str(path)]) == 0
+    assert main(["validate", str(path), "--strict-warnings"]) == 1

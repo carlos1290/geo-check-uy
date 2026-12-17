@@ -1,7 +1,7 @@
 """Interfaz de línea de comandos de geo-check-uy.
 
-Fase 2: este módulo parsea los argumentos, lee el JSON de entrada, aplica
-las reglas de validación vigentes y devuelve exit codes (``0`` sin errores,
+Este módulo parsea los argumentos, lee el JSON de entrada, aplica las
+reglas de validación vigentes y devuelve exit codes (``0`` sin errores,
 ``1`` con errores de validación, ``2`` error de entrada/uso). Los reportes
 JSON/Markdown llegan en la Fase 4.
 """

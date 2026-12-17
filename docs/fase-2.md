@@ -53,8 +53,8 @@ Solo GEO001–GEO005: **6 errores, 0 advertencias, exit 1**.
 
 ## Pendiente para la Fase 3
 
-- [ ] Normalización: aliases de campos y los 19 departamentos (`GEO010`)
-- [ ] `GEO006` lat/lon invertidas (reemplaza al `GEO005` del registro 4)
-- [ ] Duplicados: `GEO007` id, `GEO008` nombre+departamento, `GEO009` coordenadas
-- [ ] `GEO011` formato de código postal y `GEO012` campos desconocidos
-- [ ] Tests contra la matriz completa de `docs/fase-0.md` (7 errores, 4 warnings)
+- [x] Normalización: aliases de campos y los 19 departamentos (`GEO010`)
+- [x] `GEO006` lat/lon invertidas (reemplaza al `GEO005` del registro 4)
+- [x] Duplicados: `GEO007` id, `GEO008` nombre+departamento, `GEO009` coordenadas
+- [x] `GEO011` formato de código postal y `GEO012` campos desconocidos
+- [x] Tests contra la matriz completa de `docs/fase-0.md` (7 errores, 4 warnings)
