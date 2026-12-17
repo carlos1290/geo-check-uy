@@ -1,9 +1,9 @@
 """Interfaz de línea de comandos de geo-check-uy.
 
-Fase 1: esqueleto instalable. Este módulo parsea los argumentos, lee el
-JSON de entrada y devuelve exit codes (``0`` lectura OK, ``2`` error de
-entrada/uso). Las reglas de validación llegan en la Fase 2 (exit ``1``) y
-los reportes JSON/Markdown en la Fase 4.
+Fase 2: este módulo parsea los argumentos, lee el JSON de entrada, aplica
+las reglas de validación vigentes y devuelve exit codes (``0`` sin errores,
+``1`` con errores de validación, ``2`` error de entrada/uso). Los reportes
+JSON/Markdown llegan en la Fase 4.
 """
 
 from __future__ import annotations
@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .models import ValidationReport
+from .validator import validate_records
 
 
 class InputError(ValueError):
@@ -72,10 +74,33 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         print(f"geo-check-uy: error: {exc}", file=sys.stderr)
         return 2
 
+    report = validate_records(records)
     print(f"Archivo: {args.input}")
     print(f"Registros leídos: {len(records)}")
-    print("Lectura OK. La validación de campos/coordenadas llega en la Fase 2.")
-    return 0
+    _print_console_report(report)
+    return report.exit_code(strict_warnings=args.strict_warnings)
+
+
+def _print_console_report(report: ValidationReport) -> None:
+    """Detalle por consola de las incidencias y resumen (el reporte completo
+    en JSON/Markdown llega en la Fase 4)."""
+    if not report.issues:
+        print("OK: sin incidencias encontradas.")
+    else:
+        for issue in report.issues:
+            id_suffix = f" (id={issue.record_id})" if issue.record_id else ""
+            value_suffix = f" (valor: {issue.value!r})" if issue.value is not None else ""
+            field_label = issue.field if issue.field else "-"
+            print(
+                f"Registro {issue.record_number}{id_suffix} [{issue.code}] "
+                f"{field_label}: {issue.message}{value_suffix}"
+            )
+    print(
+        f"Resumen: {report.total_records} registros, "
+        f"{report.clean_records} sin incidencias, "
+        f"{report.records_with_errors} con errores, "
+        f"{report.error_count} errores, {report.warning_count} advertencias"
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -94,7 +119,7 @@ def _build_parser() -> argparse.ArgumentParser:
     validate = subparsers.add_parser(
         "validate",
         help="Lee un JSON geográfico y lo valida",
-        description="Lee un archivo JSON geográfico y lo valida (reglas desde la Fase 2).",
+        description="Lee un archivo JSON geográfico, lo valida y reporta por consola.",
     )
     validate.add_argument("input", type=Path, metavar="ARCHIVO", help="JSON a validar")
     validate.add_argument(
@@ -113,7 +138,7 @@ def _build_parser() -> argparse.ArgumentParser:
     validate.add_argument(
         "--strict-warnings",
         action="store_true",
-        help="Que los warnings también corten con código 1 (desde la Fase 2)",
+        help="Que las advertencias también corten con código 1",
     )
     validate.set_defaults(func=_cmd_validate)
     return parser

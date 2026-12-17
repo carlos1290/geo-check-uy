@@ -4,9 +4,9 @@ CLI en Python para validar datos geográficos de Uruguay en JSON: campos, tipos,
 departamentos, coordenadas, duplicados y códigos postales. Genera un reporte
 legible en consola, JSON (para scripts/CI) y Markdown (para compartir).
 
-> **Estado:** Fase 1 completada — esqueleto instalable con lectura de JSON y
-> exit codes. Las reglas de validación llegan en la Fase 2; este documento es
-> el contrato que van a cumplir.
+> **Estado:** Fase 2 completada — reglas base GEO001–GEO005 con reporte por
+> consola. Pendiente: duplicados, departamentos, aliases y reportes
+> JSON/Markdown (Fases 3–4); este documento es el contrato que van a cumplir.
 
 ## Por qué
 
@@ -139,7 +139,7 @@ configuración de reglas por usuario (v0.2).
 - [x] **Fase 0 — Definición:** este contrato, catálogo de reglas y ejemplos.
 - [x] **Fase 1 — Skeleton instalable:** `pyproject.toml`, CLI, `--help`,
       `--version`, exit codes.
-- [ ] **Fase 2 — Validadores base:** campos, tipos, rangos, bounding box.
+- [x] **Fase 2 — Validadores base:** campos, tipos, rangos, bounding box.
 - [ ] **Fase 3 — Normalización UY y duplicados.**
 - [ ] **Fase 4 — Reportes** consola/JSON/Markdown.
 - [ ] **Fase 5 — Tests y calidad** (pytest + ruff).

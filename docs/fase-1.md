@@ -37,7 +37,7 @@ lee el JSON). Detectar sus 7 errores y 4 warnings es trabajo de las Fases 2–3.
 
 ## Pendiente para la Fase 2
 
-- [ ] Modelo de incidencias (`Issue`: registro, campo, código, severidad…)
-- [ ] Reglas `GEO001`–`GEO005`: obligatorios, tipos, vacíos, rango global, bbox UY
-- [ ] Salida por consola del detalle (resumen completo en Fase 4)
-- [ ] Tests por regla contra la matriz de `docs/fase-0.md`
+- [x] Modelo de incidencias (`Issue`: registro, campo, código, severidad…)
+- [x] Reglas `GEO001`–`GEO005`: obligatorios, tipos, vacíos, rango global, bbox UY
+- [x] Salida por consola del detalle (resumen completo en Fase 4)
+- [x] Tests por regla contra la matriz de `docs/fase-0.md`
