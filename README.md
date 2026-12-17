@@ -1,0 +1,154 @@
+# geo-check-uy
+
+CLI en Python para validar datos geográficos de Uruguay en JSON: campos, tipos,
+departamentos, coordenadas, duplicados y códigos postales. Genera un reporte
+legible en consola, JSON (para scripts/CI) y Markdown (para compartir).
+
+> **Estado:** Fase 1 completada — esqueleto instalable con lectura de JSON y
+> exit codes. Las reglas de validación llegan en la Fase 2; este documento es
+> el contrato que van a cumplir.
+
+## Por qué
+
+Los datasets geográficos uruguayos (localidades, servicios, puntos de interés)
+suelen llegar en JSON con problemas repetidos: coordenadas invertidas,
+departamentos mal escritos, ids duplicados, strings vacíos. `geo-check-uy`
+detecta esos errores con reglas explícitas y códigos estables, sin obligarte a
+instalar un stack GIS.
+
+## Uso previsto
+
+```bash
+pip install geo-check-uy
+
+# Resumen en consola (exit code según resultado)
+geo-check-uy validate datos.json
+
+# Reporte JSON / Markdown
+geo-check-uy validate datos.json --format json --output reporte.json
+geo-check-uy validate datos.json --format md   --output reporte.md
+
+# Los warnings también cortan con código 1 (pensado para CI)
+geo-check-uy validate datos.json --strict-warnings
+```
+
+### Códigos de salida
+
+| Código | Significado |
+|---|---|
+| `0` | Sin errores (y sin warnings si `--strict-warnings`) |
+| `1` | Errores de validación encontrados |
+| `2` | No se pudo validar: archivo inexistente, JSON ilegible o uso incorrecto |
+
+## Contrato de entrada
+
+Array JSON en el nivel raíz (se acepta también `{"data": [...]}`):
+
+```json
+[
+  {
+    "id": "MV-001",
+    "nombre": "Pocitos",
+    "departamento": "Montevideo",
+    "localidad": "Montevideo",
+    "lat": -34.9067,
+    "lon": -56.1623,
+    "codigo_postal": "11300"
+  }
+]
+```
+
+| Campo | Obligatorio | Tipo | Notas |
+|---|---|---|---|
+| `id` | Sí | string o número | Único en el dataset (comparado normalizado como string) |
+| `nombre` | Sí | string no vacío | |
+| `departamento` | Sí | string | Uno de los 19 departamentos de Uruguay |
+| `lat` | Sí | número | Nunca string: `"−34.9"` es error de tipo con pista |
+| `lon` | Sí | número | Nunca string |
+| `localidad` | No | string no vacío si presente | |
+| `codigo_postal` | No | string `^\d{5}$` si presente | Formato uruguayo de 5 dígitos |
+
+**Aliases aceptados** (se normalizan al campo canónico): `latitud`/`latitude`
+→ `lat`; `lng`/`longitud`/`longitude` → `lon`; `dept` → `departamento`;
+`cp` → `codigo_postal`. Si un registro trae campo y alias a la vez, gana el
+canónico y se emite warning. Campos no reconocidos → warning `GEO012`
+(suele delatar un typo).
+
+Los 19 departamentos válidos: Artigas, Canelones, Cerro Largo, Colonia,
+Durazno, Flores, Florida, Lavalleja, Maldonado, Montevideo, Paysandú,
+Río Negro, Rivera, Rocha, Salto, San José, Soriano, Tacuarembó y
+Treinta y Tres. Se comparan normalizando tildes, mayúsculas y espacios
+(`"durazno"` y `"DURAZNO"` son válidos).
+
+**Coordenadas:** además del rango global (lat ∈ [−90, 90], lon ∈ [−180, 180])
+se exige estar dentro de un bounding box uruguayo aproximado —
+lat ∈ [−35,20; −29,90], lon ∈ [−58,70; −53,00]. Es una heurística para cazar
+errores de carga, **no** un límite político: los puntos fronterizos o en el
+Río de la Plata no deben rechazarse por este chequeo.
+
+## Qué valida (catálogo de reglas)
+
+Los códigos son estables: el reporte JSON y los scripts de CI pueden depender
+de ellos.
+
+| Código | Regla | Severidad |
+|---|---|---|
+| `GEO001` | Campo obligatorio ausente o `null` | Error |
+| `GEO002` | Tipo inválido (ej. coordenada como string) | Error |
+| `GEO003` | String vacío o solo espacios en campo presente | Error |
+| `GEO004` | Lat/lon fuera del rango global | Error |
+| `GEO005` | Coordenada fuera del bounding box de Uruguay | Error |
+| `GEO006` | Posible lat/lon invertidas (patrón típico UY; reemplaza a `GEO005` en ese registro) | Error |
+| `GEO007` | `id` duplicado | Error |
+| `GEO008` | Nombre + departamento duplicado (tras normalizar) | Warning |
+| `GEO009` | Coordenadas exactamente duplicadas | Warning |
+| `GEO010` | Departamento inexistente (con sugerencia del más cercano si aplica) | Error |
+| `GEO011` | Código postal presente pero no cumple `^\d{5}$` | Warning |
+| `GEO012` | Campo desconocido | Warning |
+
+Sobre duplicados: `GEO008`/`GEO009` son *warnings* a propósito. Dos locales
+pueden compartir nombre en un mismo departamento o coordenadas en un parque;
+la herramienta marca y un humano decide.
+
+## Formato de los reportes
+
+- **Consola:** resumen (total / válidos / con errores / warnings), primeras
+  incidencias y cómo generar el detalle.
+- **JSON:** metadata (archivo, fecha UTC), conteos, resumen por regla y
+  severidad, y una lista `issues[]` con `registro` (posición 1-based en el
+  array), `id`, `campo`, `codigo`, `severidad`, `mensaje` y `valor`. El orden
+  es determinista: mismo input → mismo output.
+- **Markdown:** resumen, tabla por regla y detalle de incidencias, listo para
+  pegar en un issue de GitHub o adjuntar a un PR.
+
+Si el archivo no es JSON válido o la raíz no es un array/`{"data": [...]}`,
+no se genera reporte: mensaje claro por consola y exit code `2`.
+
+## Alcance
+
+**Incluye (v1):** validación de campos/tipos, 19 departamentos, bounding box
+UY, duplicados por id/nombre/coordenadas, códigos postales, reportes consola/
+JSON/Markdown, exit codes para CI. Solo stdlib de Python ≥ 3.11 en runtime.
+
+**No incluye:** mapas ni análisis GIS, polígonos de límites, entrada CSV
+(v0.2), GeoJSON (v0.2), duplicados por cercanía con haversine (v0.2),
+configuración de reglas por usuario (v0.2).
+
+## Roadmap
+
+- [x] **Fase 0 — Definición:** este contrato, catálogo de reglas y ejemplos.
+- [x] **Fase 1 — Skeleton instalable:** `pyproject.toml`, CLI, `--help`,
+      `--version`, exit codes.
+- [ ] **Fase 2 — Validadores base:** campos, tipos, rangos, bounding box.
+- [ ] **Fase 3 — Normalización UY y duplicados.**
+- [ ] **Fase 4 — Reportes** consola/JSON/Markdown.
+- [ ] **Fase 5 — Tests y calidad** (pytest + ruff).
+- [ ] **Fase 6 — Documentación y demo.**
+- [ ] **Fase 7 — Publicación v0.1.0:** GitHub público + PyPI.
+
+## Ejemplos
+
+- [`examples/uy-valido.json`](examples/uy-valido.json): dataset sin incidencias.
+- [`examples/uy-con-errores.json`](examples/uy-con-errores.json): dataset con
+  errores y warnings adrede; la matriz de resultados esperados está en
+  [`docs/fase-0.md`](docs/fase-0.md).

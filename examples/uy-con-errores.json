@@ -1,0 +1,53 @@
+[
+  {
+    "id": "MV-001",
+    "nombre": "Pocitos",
+    "departamento": "Montevideo",
+    "localidad": "Montevideo",
+    "lat": -34.9067,
+    "lon": -56.1623,
+    "codigo_postal": "11300"
+  },
+  {
+    "id": "MV-001",
+    "nombre": "  pocitos ",
+    "departamento": "MONTEVIDEO",
+    "localidad": "Montevideo",
+    "lat": -34.9067,
+    "lon": -56.1623,
+    "codigo_postal": "11300"
+  },
+  {
+    "id": "CA-002",
+    "departamento": "Canelones",
+    "localidad": "Ciudad de la Costa",
+    "lat": "-34.7221",
+    "lon": -55.8528
+  },
+  {
+    "id": "MV-003",
+    "nombre": "Coordenadas invertidas",
+    "departamento": "Montevideo",
+    "lat": -56.1623,
+    "lon": -34.9067,
+    "codigo_postal": "11300"
+  },
+  {
+    "id": "EX-004",
+    "nombre": "Fuera de Uruguay",
+    "departamento": "Colonia",
+    "localidad": "Ficticia",
+    "lat": -34.0,
+    "lon": -60.5,
+    "codigo_postal": "70000"
+  },
+  {
+    "id": "XX-005",
+    "nombre": "",
+    "departamento": "Atlántida",
+    "lat": -34.7,
+    "lon": -55.8,
+    "codigo_postal": "ABC",
+    "deparamento": "Montevideo"
+  }
+]

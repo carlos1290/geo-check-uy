@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "geo-check-uy"
+version = "0.1.0.dev0"
+description = "CLI en Python para validar datos geográficos de Uruguay en JSON"
+readme = "README.md"
+requires-python = ">=3.11"
+keywords = ["cli", "json", "geografia", "uruguay", "validacion", "datos"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+geo-check-uy = "geo_check_uy.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/geo_check_uy"]
+
+[tool.hatch.build.targets.sdist]
+packages = ["src/geo_check_uy"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

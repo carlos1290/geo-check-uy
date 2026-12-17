@@ -1,0 +1,38 @@
+[
+  {
+    "id": "MV-001",
+    "nombre": "Pocitos",
+    "departamento": "Montevideo",
+    "localidad": "Montevideo",
+    "lat": -34.9067,
+    "lon": -56.1623,
+    "codigo_postal": "11300"
+  },
+  {
+    "id": "CA-001",
+    "nombre": "Ciudad de la Costa",
+    "departamento": "Canelones",
+    "localidad": "Ciudad de la Costa",
+    "lat": -34.7221,
+    "lon": -55.8528,
+    "codigo_postal": "15800"
+  },
+  {
+    "id": "MA-001",
+    "nombre": "Punta del Este",
+    "departamento": "Maldonado",
+    "localidad": "Punta del Este",
+    "lat": -34.97,
+    "lon": -54.94,
+    "codigo_postal": "20100"
+  },
+  {
+    "id": "SA-001",
+    "nombre": "Salto",
+    "departamento": "Salto",
+    "localidad": "Salto",
+    "lat": -31.3833,
+    "lon": -57.9667,
+    "codigo_postal": "50000"
+  }
+]
