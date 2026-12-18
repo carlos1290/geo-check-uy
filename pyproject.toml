@@ -13,6 +13,7 @@ keywords = ["cli", "json", "geografia", "uruguay", "validacion", "datos"]
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
+    "pytest-cov>=6",
     "ruff>=0.6",
 ]
 
@@ -31,3 +32,10 @@ target-version = "py311"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["geo_check_uy"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 85
