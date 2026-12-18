@@ -1,6 +1,8 @@
-"""Tests de CLI: lectura de JSON, reglas de Fase 2 y exit codes."""
+"""Tests de CLI: lectura de JSON, reglas, reportes y exit codes."""
 
 import json
+import runpy
+import sys
 from pathlib import Path
 
 import pytest
@@ -119,6 +121,86 @@ def test_reportes_respetan_strict_warnings(tmp_path, capsys):
     assert main(["validate", str(path), "--format", "json"]) == 0
     assert main(["validate", str(path), "--format", "md", "--strict-warnings"]) == 1
     capsys.readouterr()
+
+
+# --- Fase 5: casos borde de entrada y entry point -------------------------------
+
+
+def test_array_vacio_es_valido(tmp_path, capsys):
+    path = _write(tmp_path, "[]")
+    assert main(["validate", str(path), "--format", "json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["conteos"]["total_registros"] == 0
+    assert data["issues"] == []
+
+
+def test_bom_utf8_se_ignora(tmp_path):
+    path = tmp_path / "con-bom.json"
+    path.write_bytes(b"\xef\xbb\xbf" + json.dumps([_valid()]).encode("utf-8"))
+    assert main(["validate", str(path)]) == 0
+
+
+def test_unicode_en_el_archivo(tmp_path, capsys):
+    nombre = "Cañada de la Virgen"
+    path = _write(
+        tmp_path,
+        json.dumps(
+            [_valid("1", nombre=nombre), _valid("2", nombre=nombre)],
+            ensure_ascii=False,
+        ),
+    )
+    assert main(["validate", str(path), "--format", "json"]) == 0
+    out = capsys.readouterr().out
+    assert nombre in out  # el valor del warning GEO008 conserva los acentos
+    assert "GEO008" in out
+
+
+def test_ruta_directorio_da_exit_2(tmp_path, capsys, monkeypatch):
+    from geo_check_uy import cli
+
+    def es_directorio(*_args, **_kwargs):
+        raise IsADirectoryError("es un directorio")
+
+    monkeypatch.setattr(cli.Path, "read_text", es_directorio)
+    assert main(["validate", str(tmp_path / "cualquiera.json")]) == 2
+    assert "es un directorio" in capsys.readouterr().err.lower()
+
+
+def test_utf8_invalido_da_exit_2(tmp_path, capsys):
+    path = tmp_path / "malo.json"
+    path.write_bytes(b"\xff\xfe{")
+    assert main(["validate", str(path)]) == 2
+    assert "utf-8" in capsys.readouterr().err.lower()
+
+
+def test_error_de_permisos_da_exit_2(tmp_path, capsys, monkeypatch):
+    from geo_check_uy import cli
+
+    def fallar(*_args, **_kwargs):
+        raise PermissionError("sin permisos")
+
+    monkeypatch.setattr(cli.Path, "read_text", fallar)
+    assert main(["validate", str(tmp_path / "x.json")]) == 2
+    assert "sin permisos" in capsys.readouterr().err.lower()
+
+
+def test_entry_point_python_m(tmp_path, monkeypatch, capsys):
+    path = _write(tmp_path, json.dumps([_valid()]))
+    monkeypatch.setattr(sys, "argv", ["geo_check_uy", "validate", str(path)])
+    with pytest.raises(SystemExit) as excinfo:
+        runpy.run_module("geo_check_uy", run_name="__main__")
+    assert excinfo.value.code == 0
+    assert "sin incidencias" in capsys.readouterr().out.lower()
+
+
+def test_cli_como_modulo(tmp_path, monkeypatch, capsys):
+    path = _write(tmp_path, json.dumps([_valid()]))
+    monkeypatch.delitem(sys.modules, "geo_check_uy.cli", raising=False)
+    monkeypatch.setattr(sys, "argv", ["geo_check_uy.cli", "validate", str(path)])
+    with pytest.raises(SystemExit) as excinfo:
+        runpy.run_module("geo_check_uy.cli", run_name="__main__")
+    assert excinfo.value.code == 0
+    assert "sin incidencias" in capsys.readouterr().out.lower()
 
 
 def test_version(capsys):
