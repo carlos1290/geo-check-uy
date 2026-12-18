@@ -1,0 +1,173 @@
+{
+  "metadata": {
+    "herramienta": "geo-check-uy",
+    "version": "0.1.0.dev0",
+    "generado_en": "2026-12-18T12:00:00Z",
+    "archivo": "uy-con-errores.json"
+  },
+  "conteos": {
+    "total_registros": 6,
+    "registros_limpios": 1,
+    "registros_con_errores": 5,
+    "errores": 7,
+    "advertencias": 4
+  },
+  "resumen_por_regla": [
+    {
+      "codigo": "GEO001",
+      "severidad": "error",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO002",
+      "severidad": "error",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO003",
+      "severidad": "error",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO005",
+      "severidad": "error",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO006",
+      "severidad": "error",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO007",
+      "severidad": "error",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO008",
+      "severidad": "warning",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO009",
+      "severidad": "warning",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO010",
+      "severidad": "error",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO011",
+      "severidad": "warning",
+      "cantidad": 1
+    },
+    {
+      "codigo": "GEO012",
+      "severidad": "warning",
+      "cantidad": 1
+    }
+  ],
+  "issues": [
+    {
+      "registro": 2,
+      "id": "MV-001",
+      "campo": "id",
+      "codigo": "GEO007",
+      "severidad": "error",
+      "mensaje": "id duplicado (primero en el registro 1)",
+      "valor": "MV-001"
+    },
+    {
+      "registro": 2,
+      "id": "MV-001",
+      "campo": "nombre",
+      "codigo": "GEO008",
+      "severidad": "warning",
+      "mensaje": "nombre+departamento duplicado (primero en el registro 1)",
+      "valor": "  pocitos "
+    },
+    {
+      "registro": 2,
+      "id": "MV-001",
+      "campo": null,
+      "codigo": "GEO009",
+      "severidad": "warning",
+      "mensaje": "coordenadas duplicadas (-34.9067, -56.1623) (primero en el registro 1)",
+      "valor": null
+    },
+    {
+      "registro": 3,
+      "id": "CA-002",
+      "campo": "nombre",
+      "codigo": "GEO001",
+      "severidad": "error",
+      "mensaje": "campo obligatorio ausente",
+      "valor": null
+    },
+    {
+      "registro": 3,
+      "id": "CA-002",
+      "campo": "lat",
+      "codigo": "GEO002",
+      "severidad": "error",
+      "mensaje": "lat debe ser un número JSON",
+      "valor": "-34.7221"
+    },
+    {
+      "registro": 4,
+      "id": "MV-003",
+      "campo": null,
+      "codigo": "GEO006",
+      "severidad": "error",
+      "mensaje": "lat/lon parecen estar invertidas (lat=-56.1623, lon=-34.9067); probablemente deben intercambiarse",
+      "valor": null
+    },
+    {
+      "registro": 5,
+      "id": "EX-004",
+      "campo": "lon",
+      "codigo": "GEO005",
+      "severidad": "error",
+      "mensaje": "lon=-60.5 está fuera de Uruguay (bbox aprox. [-58.7, -53])",
+      "valor": "-60.5"
+    },
+    {
+      "registro": 6,
+      "id": "XX-005",
+      "campo": "nombre",
+      "codigo": "GEO003",
+      "severidad": "error",
+      "mensaje": "nombre está vacío o solo tiene espacios",
+      "valor": ""
+    },
+    {
+      "registro": 6,
+      "id": "XX-005",
+      "campo": "departamento",
+      "codigo": "GEO010",
+      "severidad": "error",
+      "mensaje": "departamento inexistente: 'Atlántida'",
+      "valor": "Atlántida"
+    },
+    {
+      "registro": 6,
+      "id": "XX-005",
+      "campo": "codigo_postal",
+      "codigo": "GEO011",
+      "severidad": "warning",
+      "mensaje": "codigo_postal debe tener exactamente 5 dígitos",
+      "valor": "ABC"
+    },
+    {
+      "registro": 6,
+      "id": "XX-005",
+      "campo": "deparamento",
+      "codigo": "GEO012",
+      "severidad": "warning",
+      "mensaje": "campo desconocido: deparamento",
+      "valor": "Montevideo"
+    }
+  ]
+}

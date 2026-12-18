@@ -68,9 +68,57 @@ def test_validate_registro_no_objeto(tmp_path):
     assert main(["validate", str(path)]) == 2
 
 
-def test_format_json_todavia_no(capsys):
-    assert main(["validate", "x.json", "--format", "json"]) == 2
-    assert "fase 4" in capsys.readouterr().err.lower()
+def test_formato_json_a_stdout(capsys):
+    assert main([
+        "validate",
+        str(REPO_ROOT / "examples" / "uy-con-errores.json"),
+        "--format",
+        "json",
+    ]) == 1
+    data = json.loads(capsys.readouterr().out)
+    assert data["conteos"]["errores"] == 7
+    assert data["conteos"]["advertencias"] == 4
+    assert len(data["issues"]) == 11
+
+
+def test_formato_md_a_archivo(tmp_path, capsys):
+    output = tmp_path / "reporte.md"
+    assert main([
+        "validate", str(REPO_ROOT / "examples" / "uy-valido.json"),
+        "--format", "md", "--output", str(output),
+    ]) == 0
+    text = output.read_text(encoding="utf-8")
+    assert "# Reporte geo-check-uy" in text
+    assert "Sin incidencias." in text
+    assert "escrito en" in capsys.readouterr().err
+
+
+def test_output_consola_a_archivo(tmp_path):
+    output = tmp_path / "consola.txt"
+    assert main([
+        "validate", str(REPO_ROOT / "examples" / "uy-valido.json"),
+        "--output", str(output),
+    ]) == 0
+    assert "OK: sin incidencias" in output.read_text(encoding="utf-8")
+
+
+def test_output_ruta_invalida_devuelve_2(capsys):
+    assert main([
+        "validate", str(REPO_ROOT / "examples" / "uy-valido.json"),
+        "--format", "json",
+        "--output", str(REPO_ROOT / "no-existe" / "reporte.json"),
+    ]) == 2
+    assert "no se pudo escribir" in capsys.readouterr().err.lower()
+
+
+def test_reportes_respetan_strict_warnings(tmp_path, capsys):
+    path = _write(
+        tmp_path,
+        json.dumps([_valid("1"), _valid("2", nombre="Otro nombre")]),
+    )
+    assert main(["validate", str(path), "--format", "json"]) == 0
+    assert main(["validate", str(path), "--format", "md", "--strict-warnings"]) == 1
+    capsys.readouterr()
 
 
 def test_version(capsys):

@@ -55,8 +55,8 @@ vez (solo registro 5; el 4 ahora es GEO006).
 
 ## Pendiente para la Fase 4
 
-- [ ] Reportes JSON y Markdown según el schema de Fase 0
+- [x] Reportes JSON y Markdown según el schema de Fase 0
   (`--format json|md` y `--output` dejan de dar error)
-- [ ] Serialización segura de valores crudos en el reporte JSON
-- [ ] Orden/estructura estables = golden tests de ambos formatos
-- [ ] Consola: mantener el resumen actual apoyándose en el reporte común
+- [x] Serialización segura de valores crudos en el reporte JSON
+- [x] Orden/estructura estables = golden tests de ambos formatos
+- [x] Consola: mantener el resumen actual apoyándose en el reporte común

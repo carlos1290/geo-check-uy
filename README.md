@@ -4,9 +4,9 @@ CLI en Python para validar datos geográficos de Uruguay en JSON: campos, tipos,
 departamentos, coordenadas, duplicados y códigos postales. Genera un reporte
 legible en consola, JSON (para scripts/CI) y Markdown (para compartir).
 
-> **Estado:** Fase 3 completada — catálogo completo GEO001–GEO012 con
-> normalización UY y duplicados; reporte por consola. Pendiente: reportes
-> JSON/Markdown (Fase 4); este documento es el contrato que van a cumplir.
+> **Estado:** Fase 4 completada — catálogo completo GEO001–GEO012 y reportes
+> en consola, JSON y Markdown. Pendiente: tests de calidad, documentación
+> final y publicación (Fases 5–7).
 
 ## Por qué
 
@@ -112,14 +112,22 @@ la herramienta marca y un humano decide.
 
 ## Formato de los reportes
 
-- **Consola:** resumen (total / válidos / con errores / warnings), primeras
-  incidencias y cómo generar el detalle.
-- **JSON:** metadata (archivo, fecha UTC), conteos, resumen por regla y
-  severidad, y una lista `issues[]` con `registro` (posición 1-based en el
-  array), `id`, `campo`, `codigo`, `severidad`, `mensaje` y `valor`. El orden
-  es determinista: mismo input → mismo output.
-- **Markdown:** resumen, tabla por regla y detalle de incidencias, listo para
-  pegar en un issue de GitHub o adjuntar a un PR.
+- **Consola** (default): detalle por registro con código/campo/mensaje/valor
+  y una línea de resumen (total / sin incidencias / con errores / errores /
+  advertencias).
+- **JSON** (`--format json`): `metadata` (herramienta, versión, `generado_en`
+  UTC con sufijo `Z`, archivo), `conteos`, `resumen_por_regla` e `issues[]`
+  con `registro` (posición 1-based), `id`, `campo`, `codigo`, `severidad`,
+  `mensaje` y `valor`. Orden determinista: mismo input → mismo output salvo
+  el timestamp. Ejemplo: [`examples/reporte-ejemplo.json`](examples/reporte-ejemplo.json).
+- **Markdown** (`--format md`): resumen, tabla por regla y tabla de
+  incidencias, listo para un issue de GitHub o un PR. Ejemplo:
+  [`examples/reporte-ejemplo.md`](examples/reporte-ejemplo.md).
+
+Con `--output ARCHIVO` el reporte se escribe a disco (UTF-8); sin él va a
+stdout. En ambos casos el exit code se calcula igual. Los `NaN`/`Infinity`
+que acepte `json.loads` se convierten a string en el reporte para mantener
+JSON estricto.
 
 Si el archivo no es JSON válido o la raíz no es un array/`{"data": [...]}`,
 no se genera reporte: mensaje claro por consola y exit code `2`.
@@ -141,7 +149,7 @@ configuración de reglas por usuario (v0.2).
       `--version`, exit codes.
 - [x] **Fase 2 — Validadores base:** campos, tipos, rangos, bounding box.
 - [x] **Fase 3 — Normalización UY y duplicados.**
-- [ ] **Fase 4 — Reportes** consola/JSON/Markdown.
+- [x] **Fase 4 — Reportes** consola/JSON/Markdown.
 - [ ] **Fase 5 — Tests y calidad** (pytest + ruff).
 - [ ] **Fase 6 — Documentación y demo.**
 - [ ] **Fase 7 — Publicación v0.1.0:** GitHub público + PyPI.

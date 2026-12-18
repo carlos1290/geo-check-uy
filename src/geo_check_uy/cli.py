@@ -1,9 +1,9 @@
 """Interfaz de línea de comandos de geo-check-uy.
 
 Este módulo parsea los argumentos, lee el JSON de entrada, aplica las
-reglas de validación vigentes y devuelve exit codes (``0`` sin errores,
-``1`` con errores de validación, ``2`` error de entrada/uso). Los reportes
-JSON/Markdown llegan en la Fase 4.
+reglas de validación vigentes, renderiza el reporte pedido y devuelve
+exit codes (``0`` sin errores, ``1`` con errores de validación, ``2``
+error de entrada/uso).
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ from pathlib import Path
 
 from . import __version__
 from .models import ValidationReport
+from .reports.json_report import render_json
+from .reports.markdown_report import render_markdown
 from .validator import validate_records
 
 
@@ -60,14 +62,6 @@ def _load_records(path: Path) -> list[dict]:
 
 
 def _cmd_validate(args: argparse.Namespace) -> int:
-    if args.format != "console" or args.output is not None:
-        print(
-            "geo-check-uy: error: los reportes JSON/Markdown llegan en la Fase 4; "
-            "por ahora usá la consola (sin --format/--output)",
-            file=sys.stderr,
-        )
-        return 2
-
     try:
         records = _load_records(args.input)
     except InputError as exc:
@@ -75,32 +69,49 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         return 2
 
     report = validate_records(records)
-    print(f"Archivo: {args.input}")
-    print(f"Registros leídos: {len(records)}")
-    _print_console_report(report)
+    if args.format == "json":
+        text = render_json(report, input_file=args.input)
+    elif args.format == "md":
+        text = render_markdown(report, input_file=args.input)
+    else:
+        text = _render_console(report, args.input)
+
+    if args.output is None:
+        sys.stdout.write(text)
+    else:
+        try:
+            args.output.write_text(text, encoding="utf-8")
+        except OSError as exc:
+            print(f"geo-check-uy: error: no se pudo escribir {args.output}: {exc}", file=sys.stderr)
+            return 2
+        print(f"Reporte {args.format} escrito en: {args.output}", file=sys.stderr)
     return report.exit_code(strict_warnings=args.strict_warnings)
 
 
-def _print_console_report(report: ValidationReport) -> None:
-    """Detalle por consola de las incidencias y resumen (el reporte completo
-    en JSON/Markdown llega en la Fase 4)."""
+def _render_console(report: ValidationReport, input_file: Path) -> str:
+    """Detalle por consola de las incidencias y línea de resumen."""
+    lines = [
+        f"Archivo: {input_file}",
+        f"Registros leídos: {report.total_records}",
+    ]
     if not report.issues:
-        print("OK: sin incidencias encontradas.")
+        lines.append("OK: sin incidencias encontradas.")
     else:
         for issue in report.issues:
             id_suffix = f" (id={issue.record_id})" if issue.record_id else ""
             value_suffix = f" (valor: {issue.value!r})" if issue.value is not None else ""
             field_label = issue.field if issue.field else "-"
-            print(
+            lines.append(
                 f"Registro {issue.record_number}{id_suffix} [{issue.code}] "
                 f"{field_label}: {issue.message}{value_suffix}"
             )
-    print(
+    lines.append(
         f"Resumen: {report.total_records} registros, "
         f"{report.clean_records} sin incidencias, "
         f"{report.records_with_errors} con errores, "
         f"{report.error_count} errores, {report.warning_count} advertencias"
     )
+    return "\n".join(lines) + "\n"
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -119,21 +130,21 @@ def _build_parser() -> argparse.ArgumentParser:
     validate = subparsers.add_parser(
         "validate",
         help="Lee un JSON geográfico y lo valida",
-        description="Lee un archivo JSON geográfico, lo valida y reporta por consola.",
+        description="Lee un archivo JSON geográfico, lo valida y genera un reporte.",
     )
     validate.add_argument("input", type=Path, metavar="ARCHIVO", help="JSON a validar")
     validate.add_argument(
         "--format",
         choices=("console", "json", "md"),
         default="console",
-        help="Formato del reporte (json/md desde la Fase 4)",
+        help="Formato del reporte",
     )
     validate.add_argument(
         "--output",
         "-o",
         type=Path,
         default=None,
-        help="Archivo donde escribir el reporte (desde la Fase 4)",
+        help="Archivo donde escribir el reporte (por defecto: stdout)",
     )
     validate.add_argument(
         "--strict-warnings",
