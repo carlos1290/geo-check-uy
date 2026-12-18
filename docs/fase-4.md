@@ -76,7 +76,7 @@
 
 ## Pendiente para la Fase 5
 
-- [ ] Cobertura con pytest-cov (objetivo ≥85% en `validator`)
-- [ ] Casos borde: arrays vacíos, BOM, prefijo `data`, Unicode en archivo
-- [ ] CI en GitHub Actions: pytest + ruff en Python 3.11–3.13
-- [ ] LICENSE (MIT) y CHANGELOG
+- [x] Cobertura con pytest-cov (objetivo ≥85% en `validator`)
+- [x] Casos borde: arrays vacíos, BOM, prefijo `data`, Unicode en archivo
+- [x] CI en GitHub Actions: pytest + ruff en Python 3.11–3.13
+- [x] LICENSE (MIT) y CHANGELOG

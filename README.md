@@ -4,9 +4,9 @@ CLI en Python para validar datos geográficos de Uruguay en JSON: campos, tipos,
 departamentos, coordenadas, duplicados y códigos postales. Genera un reporte
 legible en consola, JSON (para scripts/CI) y Markdown (para compartir).
 
-> **Estado:** Fase 4 completada — catálogo completo GEO001–GEO012 y reportes
-> en consola, JSON y Markdown. Pendiente: tests de calidad, documentación
-> final y publicación (Fases 5–7).
+> **Estado:** Fase 5 completada — catálogo GEO001–GEO012, reportes en consola,
+> JSON y Markdown, 100% de cobertura y CI. Pendiente: documentación final y
+> publicación (Fases 6–7).
 
 ## Por qué
 
@@ -150,7 +150,7 @@ configuración de reglas por usuario (v0.2).
 - [x] **Fase 2 — Validadores base:** campos, tipos, rangos, bounding box.
 - [x] **Fase 3 — Normalización UY y duplicados.**
 - [x] **Fase 4 — Reportes** consola/JSON/Markdown.
-- [ ] **Fase 5 — Tests y calidad** (pytest + ruff).
+- [x] **Fase 5 — Tests y calidad** (pytest + ruff).
 - [ ] **Fase 6 — Documentación y demo.**
 - [ ] **Fase 7 — Publicación v0.1.0:** GitHub público + PyPI.
 
@@ -160,3 +160,23 @@ configuración de reglas por usuario (v0.2).
 - [`examples/uy-con-errores.json`](examples/uy-con-errores.json): dataset con
   errores y warnings adrede; la matriz de resultados esperados está en
   [`docs/fase-0.md`](docs/fase-0.md).
+- [`examples/reporte-ejemplo.json`](examples/reporte-ejemplo.json) y
+  [`examples/reporte-ejemplo.md`](examples/reporte-ejemplo.md): salidas del
+  dataset con errores, con fecha fija de ejemplo.
+
+## Desarrollo
+
+```bash
+pip install -e ".[dev]"
+
+ruff check src tests
+pytest --cov --cov-report=term-missing
+```
+
+La CI corre esos mismos comandos en Python 3.11, 3.12 y 3.13. El umbral
+mínimo de cobertura es 85%; hoy la cobertura real es 100%.
+
+## Licencia
+
+MIT — ver [`LICENSE`](LICENSE). Los cambios por versión están en
+[`CHANGELOG.md`](CHANGELOG.md).
