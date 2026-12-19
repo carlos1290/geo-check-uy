@@ -4,9 +4,10 @@ CLI en Python para validar datos geográficos de Uruguay en JSON: campos, tipos,
 departamentos, coordenadas, duplicados y códigos postales. Genera un reporte
 legible en consola, JSON (para scripts/CI) y Markdown (para compartir).
 
-> **Estado:** Fase 6 completada — proyecto verificado desde sdist y wheel en
-> entornos limpios, documentación y ejemplos cerrados. Pendiente: publicación
-> v0.1.0 en GitHub y PyPI (Fase 7).
+> **Estado:** v0.1.0 publicada — código en
+> [GitHub](https://github.com/carlos1290/geo-check-uy) y paquete en
+> [PyPI](https://pypi.org/project/geo-check-uy/). Instalación:
+> `pip install geo-check-uy` (Python ≥ 3.11).
 
 ## Por qué
 
@@ -173,7 +174,7 @@ configuración de reglas por usuario (v0.2).
 - [x] **Fase 4 — Reportes** consola/JSON/Markdown.
 - [x] **Fase 5 — Tests y calidad** (pytest + ruff).
 - [x] **Fase 6 — Documentación y demo.**
-- [ ] **Fase 7 — Publicación v0.1.0:** GitHub público + PyPI.
+- [x] **Fase 7 — Publicación v0.1.0:** GitHub público + PyPI.
 
 ## Ejemplos
 
