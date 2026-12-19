@@ -4,6 +4,24 @@ Todos los cambios notables de este proyecto se documentan acá. El formato
 sigue [Keep a Changelog](https://keepachangelog.com/es-AR/1.1.0/) y el
 proyecto adopta [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.2.0] — 2026-12-19
+
+### Agregado
+
+- Lectura de CSV y GeoJSON con detección automática por extensión y,
+  en `.json`, por contenido (`Feature`/`FeatureCollection`). Opción
+  `--input-format` para forzar el formato.
+- Regla `GEO013`: duplicados por cercanía usando haversine, con umbral
+  de 50 m por defecto y `--nearby-threshold-m METROS` (0 la desactiva).
+- Ejemplos `uy-valido.csv` y `uy-valido.geojson`.
+- 43 tests nuevos; cobertura total del 100%.
+
+### Cambiado
+
+- `GEO009` sigue marcando solo coordenadas exactamente iguales; `GEO013`
+  no se solapa con él.
+- Las celdas vacías de campos opcionales en CSV se tratan como ausentes.
+
 ## [0.1.0] — 2026-12-19
 
 ### Agregado

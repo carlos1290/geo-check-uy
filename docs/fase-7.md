@@ -58,6 +58,7 @@ vulnerabilidades informadas.
 
 ## Estado del proyecto
 
-Roadmap completo (Fases 0–7). Próximas mejoras opcionales, fuera del MVP:
-entrada CSV y GeoJSON, duplicados por cercanía con haversine, configuración
-de reglas por usuario y actualización de actions a versiones con Node 24.
+Roadmap completo (Fases 0–7). La v0.2.0 agregó entrada CSV/GeoJSON y
+duplicados por cercanía con haversine (ver [`v0.2.md`](v0.2.md)). Siguen
+pendientes la configuración de reglas por archivo y la actualización de
+actions a versiones con Node 24.
