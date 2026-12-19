@@ -321,3 +321,50 @@ def test_strict_warnings_corta_con_warning_solo():
     assert report.error_count == 0
     assert report.exit_code() == 0
     assert report.exit_code(strict_warnings=True) == 1
+
+
+# --- GEO013: duplicados por cercanía (haversine) ---------------------------------
+
+
+def test_geo013_fuera_del_umbral():
+    # 0.002° de latitud ≈ 222 m, por encima del umbral por defecto de 50 m.
+    report = validate_records([_valid("A"), _segundo(lat=-34.9047, lon=-56.1623)])
+    assert report.issues == []
+
+
+def test_geo013_dentro_del_umbral():
+    # 0.0004° de latitud ≈ 44 m < 50 m.
+    report = validate_records([_valid("A"), _segundo(lat=-34.9063, lon=-56.1623)])
+    (issue,) = report.issues
+    assert issue.code == "GEO013"
+    assert issue.record_number == 2
+    assert issue.severity is Severity.WARNING
+    assert "del registro 1" in issue.message
+
+
+def test_geo013_no_duplica_geo009_en_coordenadas_exactas():
+    report = validate_records([_valid("A"), _segundo(lat=-34.9067, lon=-56.1623)])
+    assert [i.code for i in report.issues] == ["GEO009"]
+
+
+def test_geo013_umbral_personalizado():
+    record = _segundo(lat=-34.9047, lon=-56.1623)  # ≈ 222 m
+    assert validate_records([_valid("A"), record]).issues == []
+    issues = validate_records([_valid("A"), record], nearby_threshold_m=300).issues
+    assert [i.code for i in issues] == ["GEO013"]
+
+
+def test_geo013_umbral_cero_desactiva():
+    near = _segundo(lat=-34.9063, lon=-56.1623)
+    assert validate_records([_valid("A"), near], nearby_threshold_m=0).issues == []
+
+
+def test_geo013_un_warning_por_registro():
+    report = validate_records(
+        [
+            _valid("A"),
+            _segundo(id="B", lat=-34.9063, lon=-56.1623),
+            _segundo(id="C", lat=-34.9064, lon=-56.1623),
+        ]
+    )
+    assert [i.record_number for i in report.issues if i.code == "GEO013"] == [2, 3]

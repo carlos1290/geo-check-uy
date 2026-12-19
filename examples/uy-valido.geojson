@@ -1,0 +1,49 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "MV-001",
+      "properties": {
+        "nombre": "Pocitos",
+        "departamento": "Montevideo",
+        "localidad": "Montevideo",
+        "codigo_postal": "11300"
+      },
+      "geometry": {"type": "Point", "coordinates": [-56.1623, -34.9067]}
+    },
+    {
+      "type": "Feature",
+      "id": "CA-001",
+      "properties": {
+        "nombre": "Ciudad de la Costa",
+        "departamento": "Canelones",
+        "localidad": "Ciudad de la Costa",
+        "codigo_postal": "15800"
+      },
+      "geometry": {"type": "Point", "coordinates": [-55.8528, -34.7221]}
+    },
+    {
+      "type": "Feature",
+      "id": "MA-001",
+      "properties": {
+        "nombre": "Punta del Este",
+        "departamento": "Maldonado",
+        "localidad": "Punta del Este",
+        "codigo_postal": "20100"
+      },
+      "geometry": {"type": "Point", "coordinates": [-54.94, -34.97]}
+    },
+    {
+      "type": "Feature",
+      "id": "SA-001",
+      "properties": {
+        "nombre": "Salto",
+        "departamento": "Salto",
+        "localidad": "Salto",
+        "codigo_postal": "50000"
+      },
+      "geometry": {"type": "Point", "coordinates": [-57.9667, -31.3833]}
+    }
+  ]
+}

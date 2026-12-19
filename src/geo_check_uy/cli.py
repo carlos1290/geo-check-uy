@@ -1,74 +1,35 @@
 """Interfaz de línea de comandos de geo-check-uy.
 
-Este módulo parsea los argumentos, lee el JSON de entrada, aplica las
-reglas de validación vigentes, renderiza el reporte pedido y devuelve
-exit codes (``0`` sin errores, ``1`` con errores de validación, ``2``
-error de entrada/uso).
+Este módulo parsea los argumentos, lee JSON/CSV/GeoJSON, aplica las reglas
+de validación vigentes, renderiza el reporte pedido y devuelve exit codes
+(``0`` sin errores, ``1`` con errores de validación, ``2`` error de
+entrada/uso).
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
 from . import __version__
+from .inputs import InputError, load_records
 from .models import ValidationReport
 from .reports.json_report import render_json
 from .reports.markdown_report import render_markdown
 from .validator import validate_records
 
 
-class InputError(ValueError):
-    """El archivo de entrada no cumple el contrato de Fase 0."""
-
-
-def _load_records(path: Path) -> list[dict]:
-    """Lee el JSON y devuelve la lista de registros (dicts)."""
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-    except FileNotFoundError as exc:
-        raise InputError(f"no se encontró el archivo: {path}") from exc
-    except IsADirectoryError as exc:
-        raise InputError(f"la ruta es un directorio, no un archivo: {path}") from exc
-    except UnicodeDecodeError as exc:
-        raise InputError(f"no se pudo decodificar el archivo como UTF-8: {path}") from exc
-    except OSError as exc:
-        raise InputError(f"no se pudo leer el archivo {path}: {exc}") from exc
-
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise InputError(
-            f"JSON inválido en {path} (línea {exc.lineno}, columna {exc.colno}): {exc.msg}"
-        ) from exc
-
-    if isinstance(data, list):
-        records = data
-    elif isinstance(data, dict) and isinstance(data.get("data"), list):
-        records = data["data"]
-    else:
-        raise InputError(
-            "la raíz del JSON debe ser un array de registros o un objeto {\"data\": [...]}"
-        )
-
-    for index, record in enumerate(records, start=1):
-        if not isinstance(record, dict):
-            raise InputError(
-                f"el registro {index} no es un objeto JSON (es {type(record).__name__})"
-            )
-    return records
-
-
 def _cmd_validate(args: argparse.Namespace) -> int:
     try:
-        records = _load_records(args.input)
+        records = load_records(args.input, args.input_format)
     except InputError as exc:
         print(f"geo-check-uy: error: {exc}", file=sys.stderr)
         return 2
 
-    report = validate_records(records)
+    report = validate_records(
+        records, nearby_threshold_m=args.nearby_threshold_m
+    )
     if args.format == "json":
         text = render_json(report, input_file=args.input)
     elif args.format == "md":
@@ -118,7 +79,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="geo-check-uy",
         description=(
-            "Valida datos geográficos de Uruguay en JSON "
+            "Valida datos geográficos de Uruguay en JSON, CSV o GeoJSON "
             "(campos, duplicados y coordenadas) y genera un reporte."
         ),
     )
@@ -129,10 +90,23 @@ def _build_parser() -> argparse.ArgumentParser:
 
     validate = subparsers.add_parser(
         "validate",
-        help="Lee un JSON geográfico y lo valida",
-        description="Lee un archivo JSON geográfico, lo valida y genera un reporte.",
+        help="Lee un archivo geográfico y lo valida",
+        description="Lee JSON, CSV o GeoJSON, lo valida y genera un reporte.",
     )
-    validate.add_argument("input", type=Path, metavar="ARCHIVO", help="JSON a validar")
+    validate.add_argument("input", type=Path, metavar="ARCHIVO", help="Archivo a validar")
+    validate.add_argument(
+        "--input-format",
+        choices=("auto", "json", "csv", "geojson"),
+        default="auto",
+        help="Formato de entrada (por defecto: detectar por extensión/contenido)",
+    )
+    validate.add_argument(
+        "--nearby-threshold-m",
+        type=float,
+        default=50.0,
+        metavar="METROS",
+        help="Distancia máxima para el warning GEO013 de duplicados cercanos (0 desactiva)",
+    )
     validate.add_argument(
         "--format",
         choices=("console", "json", "md"),

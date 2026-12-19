@@ -1,4 +1,4 @@
-"""Reglas de validación de registros geográficos (catálogo GEO001–GEO012).
+"""Reglas de validación de registros geográficos (catálogo GEO001–GEO013).
 
 Cada registro crudo se normaliza primero (aliases → campos canónicos, ver
 ``normalize``) y después se le aplican las reglas por registro y las
@@ -13,6 +13,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from .geo import haversine_m
 from .models import Issue, Severity, ValidationReport
 from .normalize import (
     canonical_department,
@@ -35,9 +36,19 @@ URUGUAY_LON_RANGE = (-58.70, -53.00)
 
 _POSTAL_CODE_RE = re.compile(r"[0-9]{5}")
 
+# Distancia por defecto para el warning de duplicados cercanos (GEO013).
+DEFAULT_NEARBY_THRESHOLD_M = 50.0
 
-def validate_records(records: Sequence[Mapping[str, Any]]) -> ValidationReport:
-    """Normaliza y valida un dataset completo."""
+
+def validate_records(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    nearby_threshold_m: float = DEFAULT_NEARBY_THRESHOLD_M,
+) -> ValidationReport:
+    """Normaliza y valida un dataset completo.
+
+    ``nearby_threshold_m=0`` desactiva GEO013 (duplicados por cercanía).
+    """
     issues: list[Issue] = []
     normalized: list[dict[str, Any]] = []
 
@@ -50,6 +61,8 @@ def validate_records(records: Sequence[Mapping[str, Any]]) -> ValidationReport:
         )
 
     issues.extend(_check_duplicates(normalized))
+    if nearby_threshold_m > 0:
+        issues.extend(_check_nearby_duplicates(normalized, nearby_threshold_m))
     issues.sort(key=lambda issue: (issue.record_number, issue.code, issue.field or ""))
     return ValidationReport(total_records=len(records), issues=issues)
 
@@ -244,6 +257,45 @@ def _check_duplicates(records: list[dict[str, Any]]) -> list[Issue]:
             else:
                 seen_coordinates[key_coordinates] = record_number
 
+    return issues
+
+
+def _check_nearby_duplicates(
+    records: list[dict[str, Any]], threshold_m: float
+) -> list[Issue]:
+    """GEO013: coord. muy cercanas pero no idénticas (warning).
+
+    Las coords exactas ya las cubre GEO009; acá solo se compara cada par
+    con distancia > 0. Cada registro se reporta como máximo una vez.
+    """
+    points: list[tuple[int, str | None, float, float]] = []
+    for number, record in enumerate(records, start=1):
+        key = coordinates_key(record)
+        if key is not None:
+            points.append((number, _extract_record_id(record), *key))
+
+    issues: list[Issue] = []
+    reported: set[int] = set()
+    for index, (number, record_id, lat, lon) in enumerate(points):
+        for other_number, other_id, other_lat, other_lon in points[index + 1 :]:
+            if other_number in reported or (lat, lon) == (other_lat, other_lon):
+                continue
+            distance = haversine_m(lat, lon, other_lat, other_lon)
+            if distance <= threshold_m:
+                issues.append(
+                    Issue(
+                        record_number=other_number,
+                        field=None,
+                        code="GEO013",
+                        severity=Severity.WARNING,
+                        message=(
+                            f"coordenadas a {distance:.0f} m del registro {number} "
+                            f"(≤ {threshold_m:.0f} m); revisar posible duplicado"
+                        ),
+                        record_id=other_id,
+                    )
+                )
+                reported.add(other_number)
     return issues
 
 

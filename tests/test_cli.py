@@ -203,6 +203,63 @@ def test_cli_como_modulo(tmp_path, monkeypatch, capsys):
     assert "sin incidencias" in capsys.readouterr().out.lower()
 
 
+# --- Fase v0.2: formatos de entrada y duplicados cercanos -----------------------
+
+
+def test_validate_csv_por_extension(capsys):
+    assert main([
+        "validate", str(REPO_ROOT / "examples" / "uy-valido.csv"), "--format", "json"
+    ]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["conteos"]["total_registros"] == 4
+    assert data["issues"] == []
+
+
+def test_validate_geojson_por_extension(capsys):
+    assert main([
+        "validate", str(REPO_ROOT / "examples" / "uy-valido.geojson"), "--format", "json"
+    ]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["conteos"]["total_registros"] == 4
+    assert data["issues"] == []
+
+
+def test_input_format_explicito_en_extension_desconocida(tmp_path, capsys):
+    path = _write(
+        tmp_path,
+        "id,nombre,departamento,lat,lon\n1,X,Montevideo,-34.9,-56.2\n",
+        "datos.txt",
+    )
+    assert main([
+        "validate", str(path), "--input-format", "csv", "--format", "json"
+    ]) == 0
+    assert json.loads(capsys.readouterr().out)["conteos"]["total_registros"] == 1
+
+
+def test_extension_desconocida_sin_formato_da_2(tmp_path, capsys):
+    path = _write(tmp_path, "id\n1\n", "datos.txt")
+    assert main(["validate", str(path)]) == 2
+    assert "no se puede detectar" in capsys.readouterr().err.lower()
+
+
+def test_geo013_desde_cli_y_umbral_cero(tmp_path, capsys):
+    path = _write(
+        tmp_path,
+        json.dumps([
+            _valid("A"),
+            _valid("B", nombre="Otro", departamento="Canelones", lat=-34.9063),
+        ]),
+    )
+    assert main(["validate", str(path), "--format", "json"]) == 0
+    codes = [i["codigo"] for i in json.loads(capsys.readouterr().out)["issues"]]
+    assert codes == ["GEO013"]
+
+    assert main([
+        "validate", str(path), "--format", "json", "--nearby-threshold-m", "0"
+    ]) == 0
+    assert json.loads(capsys.readouterr().out)["issues"] == []
+
+
 def test_version(capsys):
     with pytest.raises(SystemExit) as excinfo:
         main(["--version"])
