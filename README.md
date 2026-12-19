@@ -1,95 +1,90 @@
 # geo-check-uy
 
-CLI en Python para validar datos geográficos de Uruguay en JSON, CSV o
-GeoJSON: campos, tipos, departamentos, coordenadas, duplicados y códigos
-postales. Genera un reporte legible en consola, JSON (para scripts/CI) y
-Markdown (para compartir).
+Una herramientita de línea de comandos para revisar datos geográficos de
+Uruguay y decirte rápido dónde están los errores. Le pasás un JSON, un CSV o
+un GeoJSON, y te devuelve un informe con lo que encontró: campos que faltan,
+coordenadas raras, departamentos inexistentes, duplicados y códigos postales
+mal escritos.
 
-> **Estado:** v0.2.0 publicada — código en
-> [GitHub](https://github.com/carlos1290/geo-check-uy) y paquete en
-> [PyPI](https://pypi.org/project/geo-check-uy/). Instalación:
-> `pip install geo-check-uy` (Python ≥ 3.11).
+Nació de un problema bien concreto: los datasets uruguayos suelen llegar con
+lat y lon invertidas, `"Montevideoo"` en vez de `"Montevideo"` o ids repetidos.
+En vez de andar revisando a ojo, esto te lo marca con códigos fijos y listo.
+No necesitás instalar GIS ni librerías pesadas: anda con lo que ya trae Python.
 
-## Por qué
+> **Estado:** v0.2.0 publicada. Está en
+> [GitHub](https://github.com/carlos1290/geo-check-uy) y en
+> [PyPI](https://pypi.org/project/geo-check-uy/).
+> Para instalarlo: `pip install geo-check-uy` (Python 3.11 o más nuevo).
 
-Los datasets geográficos uruguayos (localidades, servicios, puntos de interés)
-suelen llegar en JSON con problemas repetidos: coordenadas invertidas,
-departamentos mal escritos, ids duplicados, strings vacíos. `geo-check-uy`
-detecta esos errores con reglas explícitas y códigos estables, sin obligarte a
-instalar un stack GIS.
-
-## Uso previsto
+## Arrancá ya
 
 ```bash
 pip install geo-check-uy
 
-# Resumen en consola (exit code según resultado)
+# Lo más común: mirar qué tiene el archivo
 geo-check-uy validate datos.json
 
-# Reporte JSON / Markdown
+# Guardar el informe para un script o para una PR
 geo-check-uy validate datos.json --format json --output reporte.json
 geo-check-uy validate datos.json --format md   --output reporte.md
 
-# Otros formatos de entrada (se detectan solos por extensión)
+# También tragas CSV o GeoJSON (se detectan solos)
 geo-check-uy validate datos.csv
 geo-check-uy validate datos.geojson
 
-# Duplicados cercanos: umbral por defecto 50 m, 0 desactiva GEO013
+# Si dos puntos están muy juntos, avisa. 50 m por defecto; 0 lo desactiva
 geo-check-uy validate datos.json --nearby-threshold-m 100
 
-# Los warnings también cortan con código 1 (pensado para CI)
+# Para CI: que también corte cuando hay advertencias
 geo-check-uy validate datos.json --strict-warnings
 ```
 
-### Códigos de salida
+El código de salida es simple:
 
-| Código | Significado |
+| Código | Quiere decir |
 |---|---|
-| `0` | Sin errores (y sin warnings si `--strict-warnings`) |
-| `1` | Errores de validación encontrados |
-| `2` | No se pudo validar: archivo inexistente, JSON ilegible o uso incorrecto |
+| `0` | Todo limpio (y sin advertencias si usaste `--strict-warnings`) |
+| `1` | Encontró errores de validación |
+| `2` | No pudo entrar: archivo inexistente, formato inválido o uso incorrecto |
 
-## Demo rápida
+## Probá con los ejemplos
 
 ```bash
-# Dataset limpio: no hay incidencias y termina con exit 0
+# Este no tiene ningún problema → exit 0
 geo-check-uy validate examples/uy-valido.json
 # Archivo: examples/uy-valido.json
 # Registros leídos: 4
 # OK: sin incidencias encontradas.
 # Resumen: 4 registros, 4 sin incidencias, 0 con errores, 0 errores, 0 advertencias
 
-# Dataset con errores: exit 1 y reporte Markdown escrito en UTF-8
+# Este viene con errores a propósito → exit 1
 geo-check-uy validate examples/uy-con-errores.json --format md --output reporte.md
-# → Registro 2: id duplicado + nombre duplicado + coordenadas duplicadas
-# → Registro 4: lat/lon invertidas; registro 5: fuera del bbox
-# → 7 errores y 4 advertencias en total
+# → registro 2: id repetido, nombre repetido y coordenadas repetidas
+# → registro 4: lat/lon invertidas; registro 5: fuera del bounding box
+# → en total: 7 errores y 4 advertencias
 
-# Los mismos datos limpios en otros formatos: también dan exit 0
+# Los mismos datos limpios en otros formatos
 geo-check-uy validate examples/uy-valido.csv
 geo-check-uy validate examples/uy-valido.geojson
 ```
 
-En PowerShell mirá `$LASTEXITCODE`; en shells POSIX, `$?`. Las salidas
-completas están en [`examples/reporte-ejemplo.md`](examples/reporte-ejemplo.md)
-y [`examples/reporte-ejemplo.json`](examples/reporte-ejemplo.json).
+En PowerShell mirá `$LASTEXITCODE`; en Linux/macOS, `$?`. Si querés ver cómo
+queda un informe completo, mirá
+[`examples/reporte-ejemplo.md`](examples/reporte-ejemplo.md) y
+[`examples/reporte-ejemplo.json`](examples/reporte-ejemplo.json).
 
-## Contrato de entrada
-
-### Formatos soportados
+## Qué podés meterle
 
 | Extensión | Formato | Detalle |
 |---|---|---|
-| `.json` | JSON | Array de registros o `{"data": [...]}`. Si contiene `Feature`/`FeatureCollection`, se interpreta como GeoJSON. |
-| `.csv` | CSV | Encabezados con los mismos nombres/aliases; `lat`/`lon` se convierten a número. Celdas vacías en opcionales = ausentes. |
-| `.geojson` | GeoJSON | `FeatureCollection` o `Feature` con geometría `Point`; `coordinates` es `[lon, lat]` (RFC 7946) y `properties` aporta el resto de campos. |
+| `.json` | JSON | Un array de registros o `{"data": [...]}`. Si adentro hay `Feature`/`FeatureCollection`, lo trata como GeoJSON. |
+| `.csv` | CSV | Los encabezados usan los mismos nombres o aliases. `lat`/`lon` se convierten a número. Una celda vacía en un campo opcional se toma como “no viene”. |
+| `.geojson` | GeoJSON | `FeatureCollection` o `Feature` con geometría `Point`. Según RFC 7946, `coordinates` va `[lon, lat]`; el resto de los datos va en `properties`. |
 
-Con `--input-format json|csv|geojson` podés forzar el formato si la extensión
-no coincide (por ejemplo un `.txt` con CSV).
+Si el archivo tiene otra extensión, podés forzar el formato con
+`--input-format json|csv|geojson`.
 
-### JSON
-
-Array en el nivel raíz (se acepta también `{"data": [...]}`):
+Un registro JSON típico se ve así:
 
 ```json
 [
@@ -105,114 +100,117 @@ Array en el nivel raíz (se acepta también `{"data": [...]}`):
 ]
 ```
 
-| Campo | Obligatorio | Tipo | Notas |
+| Campo | Va? | Tipo | Aclaración |
 |---|---|---|---|
-| `id` | Sí | string o número | Único en el dataset (comparado normalizado como string) |
-| `nombre` | Sí | string no vacío | |
-| `departamento` | Sí | string | Uno de los 19 departamentos de Uruguay |
-| `lat` | Sí | número | Nunca string: `"-34.9"` es error de tipo con pista |
-| `lon` | Sí | número | Nunca string |
-| `localidad` | No | string no vacío si presente | |
-| `codigo_postal` | No | string `^\d{5}$` si presente | Formato uruguayo de 5 dígitos |
+| `id` | Sí | texto o número | Tiene que ser único en el dataset |
+| `nombre` | Sí | texto, no vacío | |
+| `departamento` | Sí | texto | Uno de los 19 departamentos |
+| `lat` | Sí | número | Un string como `"-34.9"` se marca como error, con pista incluida |
+| `lon` | Sí | número | Igual que `lat` |
+| `localidad` | No | texto si viene | |
+| `codigo_postal` | No | 5 dígitos | Formato uruguayo |
 
-**Aliases aceptados** (se normalizan al campo canónico): `latitud`/`latitude`
-→ `lat`; `lng`/`longitud`/`longitude` → `lon`; `dept` → `departamento`;
-`cp` → `codigo_postal`. Si un registro trae campo y alias a la vez, gana el
-canónico y se emite warning. Campos no reconocidos → warning `GEO012`
-(suele delatar un typo).
+Acepta aliases para que no tengas que reescribir tus datos: `latitud` y
+`latitude` valen como `lat`; `lng`, `longitud` y `longitude` como `lon`;
+`dept` como `departamento`; `cp` como `codigo_postal`. Si vienen el campo y el
+alias juntos, gana el campo canónico y te avisa. Los campos que no conoce
+también se marcan (suelen ser un typo).
 
-Los 19 departamentos válidos: Artigas, Canelones, Cerro Largo, Colonia,
-Durazno, Flores, Florida, Lavalleja, Maldonado, Montevideo, Paysandú,
-Río Negro, Rivera, Rocha, Salto, San José, Soriano, Tacuarembó y
-Treinta y Tres. Se comparan normalizando tildes, mayúsculas y espacios
-(`"durazno"` y `"DURAZNO"` son válidos).
+Los 19 departamentos son Artigas, Canelones, Cerro Largo, Colonia, Durazno,
+Flores, Florida, Lavalleja, Maldonado, Montevideo, Paysandú, Río Negro, Rivera,
+Rocha, Salto, San José, Soriano, Tacuarembó y Treinta y Tres. Compara sin
+tildes, en minúsculas y sin espacios de más: `durazno` y `DURAZNO` pasan.
 
-**Coordenadas:** además del rango global (lat ∈ [−90, 90], lon ∈ [−180, 180])
-se exige estar dentro de un bounding box uruguayo aproximado —
-lat ∈ [−35,20; −29,90], lon ∈ [−58,70; −53,00]. Es una heurística para cazar
-errores de carga, **no** un límite político: los puntos fronterizos o en el
-Río de la Plata no deben rechazarse por este chequeo.
+Sobre las coordenadas: además del rango normal (lat entre −90 y 90, lon entre
+−180 y 180) exige que estén cerca de Uruguay — lat entre −35,20 y −29,90,
+lon entre −58,70 y −53,00. Es una regla práctica para pillar errores de carga,
+**no** un límite político: un punto en la frontera o en el Río de la Plata no
+debería caer por ese chequeo.
 
-## Qué valida (catálogo de reglas)
+## Qué errores detecta
 
-Los códigos son estables: el reporte JSON y los scripts de CI pueden depender
-de ellos.
+Los códigos son estables, así que podés depender de ellos en tus scripts:
 
-| Código | Regla | Severidad |
+| Código | Qué quiere decir | Severidad |
 |---|---|---|
-| `GEO001` | Campo obligatorio ausente o `null` | Error |
-| `GEO002` | Tipo inválido (ej. coordenada como string) | Error |
-| `GEO003` | String vacío o solo espacios en campo presente | Error |
-| `GEO004` | Lat/lon fuera del rango global | Error |
+| `GEO001` | Falta un campo obligatorio (o viene `null`) | Error |
+| `GEO002` | Tipo raro: por ejemplo una coordenada como texto | Error |
+| `GEO003` | Texto vacío o solo espacios | Error |
+| `GEO004` | Lat/lon fuera del rango del planeta | Error |
 | `GEO005` | Coordenada fuera del bounding box de Uruguay | Error |
-| `GEO006` | Posible lat/lon invertidas (patrón típico UY; reemplaza a `GEO005` en ese registro) | Error |
-| `GEO007` | `id` duplicado | Error |
-| `GEO008` | Nombre + departamento duplicado (tras normalizar) | Warning |
-| `GEO009` | Coordenadas exactamente duplicadas | Warning |
-| `GEO010` | Departamento inexistente (con sugerencia del más cercano si aplica) | Error |
-| `GEO011` | Código postal presente pero no cumple `^\d{5}$` | Warning |
-| `GEO012` | Campo desconocido | Warning |
-| `GEO013` | Coordenadas muy cercanas a otro registro (≤ 50 m por defecto, medido con haversine) | Warning |
+| `GEO006` | Parece que lat y lon están invertidas (reemplaza a `GEO005` en ese registro) | Error |
+| `GEO007` | `id` repetido | Error |
+| `GEO008` | Nombre + departamento repetido (comparando sin tildes) | Advertencia |
+| `GEO009` | Coordenadas exactamente repetidas | Advertencia |
+| `GEO010` | Departamento inexistente (si puede, sugiere el más parecido) | Error |
+| `GEO011` | Código postal que no tiene 5 dígitos | Advertencia |
+| `GEO012` | Campo desconocido | Advertencia |
+| `GEO013` | Coordenadas muy cerca de otro registro (50 m por defecto) | Advertencia |
 
-Sobre duplicados: `GEO008`/`GEO009` son *warnings* a propósito. Dos locales
-pueden compartir nombre en un mismo departamento o coordenadas en un parque;
-la herramienta marca y un humano decide. `GEO013` complementa a `GEO009`:
-solo avisa cuando las coordenadas **casi** coinciden (sin incluir las
-exactas). Se puede desactivar con `--nearby-threshold-m 0`.
+Los duplicados de nombre y coordenadas son advertencias a propósito: dos
+localidades pueden llamarse igual en un mismo departamento, o dos puntos pueden
+caer en el mismo parque. La herramienta marca y decide un humano. `GEO013`
+complementa a `GEO009`: `GEO009` es para coordenadas **idénticas** y `GEO013`
+para las que **casi** coinciden. Si no te interesa, `--nearby-threshold-m 0`
+lo apaga.
 
-## Formato de los reportes
+## Cómo te devuelve el resultado
 
-- **Consola** (default): detalle por registro con código/campo/mensaje/valor
-  y una línea de resumen (total / sin incidencias / con errores / errores /
-  advertencias).
-- **JSON** (`--format json`): `metadata` (herramienta, versión, `generado_en`
-  UTC con sufijo `Z`, archivo), `conteos`, `resumen_por_regla` e `issues[]`
-  con `registro` (posición 1-based), `id`, `campo`, `codigo`, `severidad`,
-  `mensaje` y `valor`. Orden determinista: mismo input → mismo output salvo
-  el timestamp. Ejemplo: [`examples/reporte-ejemplo.json`](examples/reporte-ejemplo.json).
+- **Consola** (por defecto): uno por uno, con registro, código, campo y valor,
+  y al final un resumen.
+- **JSON** (`--format json`): trae `metadata` (herramienta, versión, fecha UTC
+  y archivo), `conteos`, `resumen_por_regla` e `issues[]` con `registro`, `id`,
+  `campo`, `codigo`, `severidad`, `mensaje` y `valor`. El orden es siempre el
+  mismo: mismo archivo, mismo informe (salvo el timestamp).
 - **Markdown** (`--format md`): resumen, tabla por regla y tabla de
-  incidencias, listo para un issue de GitHub o un PR. Ejemplo:
-  [`examples/reporte-ejemplo.md`](examples/reporte-ejemplo.md).
+  incidencias, listo para pegar en un issue o en un PR.
 
-Con `--output ARCHIVO` el reporte se escribe a disco (UTF-8); sin él va a
-stdout. En ambos casos el exit code se calcula igual. Los `NaN`/`Infinity`
-que acepte `json.loads` se convierten a string en el reporte para mantener
-JSON estricto.
+Con `--output ARCHIVO` lo escribís a disco en UTF-8; sin eso va a la pantalla.
+El exit code se calcula igual en los tres casos. Los `NaN`/`Infinity` que
+acepta `json.loads` se convierten en texto para que el JSON final sea válido.
 
-Si el archivo no es JSON válido o la raíz no es un array/`{"data": [...]}`,
-no se genera reporte: mensaje claro por consola y exit code `2`.
+## Lo que no hace
 
-## Alcance
+No dibuja mapas, no calcula áreas ni límites políticos, y por ahora en GeoJSON
+solo entiende `Point` (si le pasás un `Polygon`, te avisa). Tampoco tiene un
+archivo de configuración: los ajustes se hacen con flags. Eso está en la lista
+de abajo.
 
-**Incluye:** validación de campos/tipos, 19 departamentos, bounding box UY,
-duplicados por id/nombre/coordenadas y cercanía, códigos postales, entrada
-JSON/CSV/GeoJSON, reportes consola/JSON/Markdown y exit codes para CI.
-Solo stdlib de Python ≥ 3.11 en runtime.
+## Camino recorrido
 
-**No incluye:** mapas ni análisis GIS, geometrías GeoJSON que no sean `Point`,
-configuración de reglas por archivo (se planea para v0.3).
-
-## Roadmap
-
-- [x] **Fase 0 — Definición:** este contrato, catálogo de reglas y ejemplos.
-- [x] **Fase 1 — Skeleton instalable:** `pyproject.toml`, CLI, `--help`,
-      `--version`, exit codes.
-- [x] **Fase 2 — Validadores base:** campos, tipos, rangos, bounding box.
-- [x] **Fase 3 — Normalización UY y duplicados.**
-- [x] **Fase 4 — Reportes** consola/JSON/Markdown.
-- [x] **Fase 5 — Tests y calidad** (pytest + ruff).
+- [x] **Fase 0 — Definición:** contrato de entrada, reglas y ejemplos.
+- [x] **Fase 1 — Esqueleto instalable:** CLI, `--help`, `--version`, exit codes.
+- [x] **Fase 2 — Validadores base:** campos, tipos, rangos y bounding box.
+- [x] **Fase 3 — Normalización uruguaya y duplicados.**
+- [x] **Fase 4 — Reportes** en consola, JSON y Markdown.
+- [x] **Fase 5 — Tests y calidad:** 100% de cobertura y CI.
 - [x] **Fase 6 — Documentación y demo.**
-- [x] **Fase 7 — Publicación v0.1.0:** GitHub público + PyPI.
+- [x] **Fase 7 — Publicación v0.1.0** en GitHub y PyPI.
+- [x] **v0.2.0 — CSV, GeoJSON y `GEO013`.**
 
-## Ejemplos
+Hoy tiene 149 tests, cobertura del 100% y la CI corre en Python 3.11, 3.12 y
+3.13.
 
-- [`examples/uy-valido.json`](examples/uy-valido.json): dataset sin incidencias.
-- [`examples/uy-con-errores.json`](examples/uy-con-errores.json): dataset con
-  errores y warnings adrede; la matriz de resultados esperados está en
-  [`docs/fase-0.md`](docs/fase-0.md).
-- [`examples/reporte-ejemplo.json`](examples/reporte-ejemplo.json) y
-  [`examples/reporte-ejemplo.md`](examples/reporte-ejemplo.md): salidas del
-  dataset con errores, con fecha fija de ejemplo.
+## Objetivos a futuro
+
+Esto es lo que tengo ganas de hacer, en orden:
+
+1. **Configuración por archivo (v0.3).** Que puedas dejar un `geo-check.toml`
+   o `.json` con tu umbral de cercanía, tus campos obligatorios y tus reglas
+   activadas, en vez de repetir flags en cada comando.
+2. **Más GeoJSON.** Que banque `LineString` y `Polygon`, usando el centroide
+   para comparar. Hoy solo entiende `Point`.
+3. **Ir más rápido con datasets grandes.** La búsqueda de puntos cercanos hoy
+   compara todos contra todos. Con un índice espacial se puede bajar bastante
+   el tiempo cuando hay miles de registros.
+4. **Dejar la CI impecable.** GitHub avisa que las actions apuntan a Node 20 y
+   corren sobre Node 24; es inofensivo, pero prefiero actualizarlas.
+5. **Seguir midiendo.** Cada versión nueva con sus tests, su release y su
+   prueba final instalando desde PyPI, como venimos haciendo.
+
+Si querés meter una mano, el repo está abierto. Lo más útil ahora sería un
+issue con un dataset real que te haya dado problemas: sirve para afinar reglas
+sin inventar casos.
 
 ## Desarrollo
 
@@ -223,10 +221,10 @@ ruff check src tests
 pytest --cov --cov-report=term-missing
 ```
 
-La CI corre esos mismos comandos en Python 3.11, 3.12 y 3.13. El umbral
-mínimo de cobertura es 85%; hoy la cobertura real es 100%.
+La CI corre esos mismos comandos en las tres versiones de Python. El mínimo
+exigido es 85% de cobertura; hoy está en 100%.
 
 ## Licencia
 
-MIT — ver [`LICENSE`](LICENSE). Los cambios por versión están en
+MIT, sin letra chica: [`LICENSE`](LICENSE). Los cambios por versión están en
 [`CHANGELOG.md`](CHANGELOG.md).
