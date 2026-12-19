@@ -4,9 +4,9 @@ CLI en Python para validar datos geográficos de Uruguay en JSON: campos, tipos,
 departamentos, coordenadas, duplicados y códigos postales. Genera un reporte
 legible en consola, JSON (para scripts/CI) y Markdown (para compartir).
 
-> **Estado:** Fase 5 completada — catálogo GEO001–GEO012, reportes en consola,
-> JSON y Markdown, 100% de cobertura y CI. Pendiente: documentación final y
-> publicación (Fases 6–7).
+> **Estado:** Fase 6 completada — proyecto verificado desde sdist y wheel en
+> entornos limpios, documentación y ejemplos cerrados. Pendiente: publicación
+> v0.1.0 en GitHub y PyPI (Fase 7).
 
 ## Por qué
 
@@ -40,6 +40,27 @@ geo-check-uy validate datos.json --strict-warnings
 | `1` | Errores de validación encontrados |
 | `2` | No se pudo validar: archivo inexistente, JSON ilegible o uso incorrecto |
 
+## Demo rápida
+
+```bash
+# Dataset limpio: no hay incidencias y termina con exit 0
+geo-check-uy validate examples/uy-valido.json
+# Archivo: examples/uy-valido.json
+# Registros leídos: 4
+# OK: sin incidencias encontradas.
+# Resumen: 4 registros, 4 sin incidencias, 0 con errores, 0 errores, 0 advertencias
+
+# Dataset con errores: exit 1 y reporte Markdown escrito en UTF-8
+geo-check-uy validate examples/uy-con-errores.json --format md --output reporte.md
+# → Registro 2: id duplicado + nombre duplicado + coordenadas duplicadas
+# → Registro 4: lat/lon invertidas; registro 5: fuera del bbox
+# → 7 errores y 4 advertencias en total
+```
+
+En PowerShell mirá `$LASTEXITCODE`; en shells POSIX, `$?`. Las salidas
+completas están en [`examples/reporte-ejemplo.md`](examples/reporte-ejemplo.md)
+y [`examples/reporte-ejemplo.json`](examples/reporte-ejemplo.json).
+
 ## Contrato de entrada
 
 Array JSON en el nivel raíz (se acepta también `{"data": [...]}`):
@@ -63,7 +84,7 @@ Array JSON en el nivel raíz (se acepta también `{"data": [...]}`):
 | `id` | Sí | string o número | Único en el dataset (comparado normalizado como string) |
 | `nombre` | Sí | string no vacío | |
 | `departamento` | Sí | string | Uno de los 19 departamentos de Uruguay |
-| `lat` | Sí | número | Nunca string: `"−34.9"` es error de tipo con pista |
+| `lat` | Sí | número | Nunca string: `"-34.9"` es error de tipo con pista |
 | `lon` | Sí | número | Nunca string |
 | `localidad` | No | string no vacío si presente | |
 | `codigo_postal` | No | string `^\d{5}$` si presente | Formato uruguayo de 5 dígitos |
@@ -151,7 +172,7 @@ configuración de reglas por usuario (v0.2).
 - [x] **Fase 3 — Normalización UY y duplicados.**
 - [x] **Fase 4 — Reportes** consola/JSON/Markdown.
 - [x] **Fase 5 — Tests y calidad** (pytest + ruff).
-- [ ] **Fase 6 — Documentación y demo.**
+- [x] **Fase 6 — Documentación y demo.**
 - [ ] **Fase 7 — Publicación v0.1.0:** GitHub público + PyPI.
 
 ## Ejemplos

@@ -44,7 +44,7 @@ real; el `PermissionError` quedó como caso separado.
 
 ## Pendiente para la Fase 6
 
-- [ ] README con demo ejecutable y salida de ejemplo ya referenciada
-- [ ] Verificar instalación desde sdist/wheel limpio (sin `-e`)
-- [ ] Revisar que `--help`, ejemplos y schema del JSON coincidan con el código
+- [x] README con demo ejecutable y salida de ejemplo ya referenciada
+- [x] Verificar instalación desde sdist/wheel limpio (sin `-e`)
+- [x] Revisar que `--help`, ejemplos y schema del JSON coincidan con el código
 - [ ] Preparar repo público y tag v0.1.0 (Fase 7)
