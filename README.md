@@ -203,21 +203,37 @@ reglas sin inventar casos.
 
 ## Objetivos a futuro
 
-Estas son las mejoras previstas, sin fecha:
+Estas son las mejoras previstas, sin fecha. Los cinco objetivos son la
+configuración por archivo, más formatos GeoJSON, el rendimiento con archivos
+grandes, la compatibilidad y una pantalla accesible. Cada uno se divide en
+tareas concretas.
 
-1. **Configuración por archivo.** Un `geo-check.toml` o `.json` para definir
-   umbrales y campos obligatorios, en vez de repetir opciones en cada comando.
-2. **Más GeoJSON.** Leer `LineString` y `Polygon` usando el centroide para
-   comparar.
-3. **Mejor rendimiento con archivos grandes.** Evitar comparar todos los
-   puntos contra todos cuando hay miles de registros.
-4. **Mantener la compatibilidad.** Que los archivos JSON que ya funcionan
-   sigan funcionando, y que cada versión pase por tests y una instalación de
-   prueba desde PyPI.
-5. **Una versión con pantalla.** Para quien no quiere usar la terminal:
-   elegir el archivo, ver los problemas marcados y leer qué corregir. La
-   interfaz se piensa con teclado, contraste suficiente y lectores de
-   pantalla desde el principio, no como algo para agregar después.
+El orden va por dificultad, de menor a mayor. Dentro de cada nivel, primero
+las de mayor impacto y después las de impacto medio. Así las primeras filas
+son las que conviene hacer antes.
+
+| # | Tarea | Objetivo | Dificultad | Impacto |
+|---:|---|---|---|---|
+| 1 | Correr los tests de regresión antes de cada publicación | Compatibilidad | Baja | Alto |
+| 2 | Instalar desde PyPI en un entorno limpio en cada versión | Compatibilidad | Baja | Alto |
+| 3 | Dibujar el recorrido de la pantalla: elegir archivo, ver problemas, leer qué corregir | Pantalla accesible | Baja | Alto |
+| 4 | Definir el formato del archivo de configuración y sus valores por defecto | Configuración | Baja | Medio |
+| 5 | Documentar un ejemplo de configuración y su prioridad frente a las opciones | Configuración | Baja | Medio |
+| 6 | Anotar en el CHANGELOG qué cambia y qué puede romper | Compatibilidad | Baja | Medio |
+| 7 | Medir el tiempo con un archivo grande y dejar una referencia | Rendimiento | Baja | Medio |
+| 8 | Leer el archivo de configuración y aplicarlo al validador | Configuración | Media | Alto |
+| 9 | Aceptar `LineString` y `Polygon` y comparar por el centroide | Más GeoJSON | Media | Alto |
+| 10 | Comprobar que el orden de las incidencias no cambie al optimizar | Rendimiento | Media | Alto |
+| 11 | Mantener sin cambios el formato JSON que ya funciona | Compatibilidad | Media | Alto |
+| 12 | Hacer un prototipo de pantalla para un solo archivo | Pantalla accesible | Media | Alto |
+| 13 | Asegurar navegación por teclado y foco visible | Pantalla accesible | Media | Alto |
+| 14 | Ajustar contraste y textos para lectores de pantalla | Pantalla accesible | Media | Alto |
+| 15 | Permitir que las opciones de línea de comando sobrescriban la configuración | Configuración | Media | Medio |
+| 16 | Agregar ejemplos y pruebas con geometrías reales | Más GeoJSON | Media | Medio |
+| 17 | Indexar coordenadas por celdas para no comparar todos contra todos | Rendimiento | Alta | Alto |
+| 18 | Probar la pantalla con teclado y lector de pantalla | Pantalla accesible | Alta | Alto |
+| 19 | Validar la estructura de las geometrías nuevas y avisar si están mal | Más GeoJSON | Alta | Medio |
+| 20 | Publicar la pantalla como alternativa a la terminal | Pantalla accesible | Alta | Medio |
 
 Las versiones y sus cambios están en [`CHANGELOG.md`](CHANGELOG.md).
 
