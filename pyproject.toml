@@ -8,7 +8,16 @@ version = "0.1.0.dev0"
 description = "CLI en Python para validar datos geográficos de Uruguay en JSON"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
 keywords = ["cli", "json", "geografia", "uruguay", "validacion", "datos"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: GIS",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -24,7 +33,16 @@ geo-check-uy = "geo_check_uy.cli:main"
 packages = ["src/geo_check_uy"]
 
 [tool.hatch.build.targets.sdist]
-packages = ["src/geo_check_uy"]
+include = [
+    "src/geo_check_uy",
+    "tests",
+    "docs",
+    "examples",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "pyproject.toml",
+]
 
 [tool.ruff]
 line-length = 100
