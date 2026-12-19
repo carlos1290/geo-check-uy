@@ -214,6 +214,10 @@ Estas son las mejoras previstas, sin fecha:
 4. **Mantener la compatibilidad.** Que los archivos JSON que ya funcionan
    sigan funcionando, y que cada versión pase por tests y una instalación de
    prueba desde PyPI.
+5. **Una versión con pantalla.** Para quien no quiere usar la terminal:
+   elegir el archivo, ver los problemas marcados y leer qué corregir. La
+   interfaz se piensa con teclado, contraste suficiente y lectores de
+   pantalla desde el principio, no como algo para agregar después.
 
 Las versiones y sus cambios están en [`CHANGELOG.md`](CHANGELOG.md).
 
