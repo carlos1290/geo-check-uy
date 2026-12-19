@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "geo-check-uy"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "CLI en Python para validar datos geográficos de Uruguay en JSON"
 readme = "README.md"
 requires-python = ">=3.11"

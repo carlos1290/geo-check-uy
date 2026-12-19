@@ -2,7 +2,7 @@
 
 - Archivo: `uy-con-errores.json`
 - Generado: 2026-12-18T12:00:00Z
-- Versión: 0.1.0.dev0
+- Versión: 0.1.0
 
 ## Resumen
 
